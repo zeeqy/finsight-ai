@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { clearDrafts } from '../lib/device';
 
 const AuthContext = createContext(null);
 
@@ -83,6 +84,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    clearDrafts(user?.id);
     setToken(null);
     setUser(null);
   };

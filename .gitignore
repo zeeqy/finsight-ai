@@ -43,3 +43,6 @@ ml-service/data/private/
 # Server backups (real users' data)
 backups/
 *.sql.gz
+
+# Cache of Bank Negara gold months fetched by ml-service/gold_update.py
+ml-service/data/bnm_gold_months.json

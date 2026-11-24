@@ -1,15 +1,15 @@
 # FinSight AI functional test results
 
-Run 2026-11-06T08:14:26.414Z. **144 of 144 passed**, 0 failed, 0 blocked.
+Run 2026-11-24T06:22:38.854Z. **147 of 147 passed**, 0 failed, 0 blocked.
 
 | Area | Cases | Pass | Fail | Blocked |
 |---|---|---|---|---|
-| Authentication & security | 28 | 28 | 0 | 0 |
+| Authentication & security | 29 | 29 | 0 | 0 |
 | M1 Spend Analyser | 32 | 32 | 0 | 0 |
 | M1 Budgets | 4 | 4 | 0 | 0 |
 | M2 AI Advisor | 6 | 6 | 0 | 0 |
 | M3 Loan Predictor | 20 | 20 | 0 | 0 |
-| M4 Life Goals | 23 | 23 | 0 | 0 |
+| M4 Life Goals | 25 | 25 | 0 | 0 |
 | M5 Insurance | 16 | 16 | 0 | 0 |
 | Health Check & decisions | 10 | 10 | 0 | 0 |
 | Health Check | 1 | 1 | 0 | 0 |
@@ -44,6 +44,7 @@ Run 2026-11-06T08:14:26.414Z. **144 of 144 passed**, 0 failed, 0 blocked.
 | SEC-07 | Production settings | NODE_ENV=production: headers, CORS from another site and from the real site, the web app, an unknown API path | CSP, HSTS, nosniff, no X-Powered-By; no CORS header for another site; web app at /; 404 JSON | Headers set, other sites refused, app served, 404 JSON | PASS |
 | SEC-08 | Sign-up limit per visitor | Limit 3 an hour: 4 sign-ups from one IP behind the proxy, then 1 from another IP | 3 created, the 4th 429 TOO_MANY_SIGNUPS, another visitor still 201 (real IPs are used, not the proxy's) | 3 then 429; another IP unaffected | PASS |
 | SEC-09 | Advisor daily limit | Limit 2 questions per 24 hours, no LLM key: three questions | Two answered, the third 429 ADVISOR_DAILY_LIMIT saying when to ask again | Third refused with a wait time | PASS |
+| SEC-13 | Site-wide advisor limit | Whole-site limit 1 question per 24 hours (more already asked today); a new user asks | 200, answered by the offline rules (no LLM call), site_limited true and the reply says why | Offline answer with the site-limit note | PASS |
 | SEC-10 | Sign-ins end after a password change or account deletion | Two sign-ins (two devices); change the password on the first; then delete the account | Old sign-ins 401 SIGNED_OUT after the change, the device that changed it gets a new working token; after deletion that token 401 ACCOUNT_GONE | Both old sign-ins 401 SIGNED_OUT; new token works; after deletion 401 ACCOUNT_GONE | PASS |
 | SEC-11 | Password rule | Sign-up with 7 characters, "password123", the email itself; a password change to "malaysia123"; then a 12-character password | 400 WEAK_PASSWORD three times, 422 WEAK_PASSWORD for the change, then 201 | Short, common and email-as-password refused; a 12-character passphrase accepted | PASS |
 | SEC-12 | Per-user limits on heavy requests | Production with 2 checks and 2 uploads an hour: three decision checks, three statement uploads, then another user | Third check 429 CHECK_LIMIT and third upload 429 UPLOAD_LIMIT, each with Retry-After; another user is not affected | Third check and third upload 429 with Retry-After; another user unaffected | PASS |
@@ -135,7 +136,7 @@ Run 2026-11-06T08:14:26.414Z. **144 of 144 passed**, 0 failed, 0 blocked.
 | ID | Test | Input | Expected | Actual | Result |
 |---|---|---|---|---|---|
 | TC08 | Haji goal, piggybank | Target RM 23,500, 60 months, RM 0 saved | RM 391.67/month | RM 391.67, On Track | PASS |
-| TC09 | Kahwin beyond the surplus | Needs RM 1,500/mo for 24 months, surplus RM 800 | Not Feasible + date 45 months away | RM 1,500, Not Feasible, adjusted to 2030-08-06 | PASS |
+| TC09 | Kahwin beyond the surplus | Needs RM 1,500/mo for 24 months, surplus RM 800 | Not Feasible + date 45 months away | RM 1,500, Not Feasible, adjusted to 2030-08-24 | PASS |
 | M4-01 | Feasibility boundaries | Surplus RM 800: ratio 0.5, 1.0, just above 1.0 | On Track, At Risk, Not Feasible | On Track, At Risk, Not Feasible | PASS |
 | M4-17 | Goals share the surplus | Surplus RM 800: goal due in 12 months needs RM 400, goal due in 24 months needs RM 600 | Second goal gets RM 400 now, At Risk, catches up after the first ends | Second: RM 400 free now, At Risk, catches up | PASS |
 | M4-18 | Commitments lower the surplus | Income RM 3,000, no statements, RM 500 car loan saved | Surplus RM 2,500, DSR 16.67%, loan form prefilled | Surplus RM 2500, DSR 16.67%, prefill RM 500 | PASS |
@@ -150,13 +151,15 @@ Run 2026-11-06T08:14:26.414Z. **144 of 144 passed**, 0 failed, 0 blocked.
 | M4-10 | Unknown goal type | goal_type "yacht" | 422 | 422 | PASS |
 | M4-11 | Zero target | target_amount 0 | 422 | 422 | PASS |
 | M4-12 | Zero contribution | amount 0 | 422 | 422 | PASS |
-| M4-13 | Compare savings options | RM 50,000 over 60 months | All 5 options; higher rate needs less per month; gold uses the forecast | Piggybank RM 833.33; gold at cautious 3.58% | PASS |
+| M4-13 | Compare savings options | RM 50,000 over 60 months | All 5 options; higher rate needs less per month; gold uses the forecast | Piggybank RM 833.33; gold at cautious 3.53% | PASS |
 | M4-14 | Gold with the ML service down | Simulate with ML service unreachable | Placeholder rate with a note, no error | Placeholder 5%, note shown | PASS |
 | TC10 | House loan check | RM 400,000, 10% down, 4.5%, 30 yrs, income 6,000, debt 1,000 | ≈ RM 1,824/mo, DSR ≈ 47% | RM 1824.07, DSR 47.07% | PASS |
 | M4-15 | Car loan check uses an effective rate | RM 80,000, 10% down, 5.5%, 9 yrs | RM 846.72/mo, reducing balance | RM 846.72, reducing balance | PASS |
 | M4-16 | Loan check on a non-loan goal | goal_type kahwin | 422 | 422 | PASS |
 | M4-19 | Savings found in statements | Tabung Haji goal; RM 200 transfer to LEMBAGA TABUNG HAJI today | Offered once; adding raises saved by RM 200; a second answer 409 | Offered once, added RM 200, second answer 409 | PASS |
 | M4-20 | House and car purchase costs | House RM 400,000, 10% down; first home due 2027 vs 2029; car 1,500cc | Stamp duty RM 8,800, legal fees RM 9,500; RM 0 by 2027, full after; road tax RM 90 | RM 8,800 + RM 9,500; first home RM 0 by 2027; road tax RM 90 | PASS |
+| M4-21 | Travel goal in a foreign currency | New-goal types; trip to Turkey: flights RM 2,000 + TRY 10,000 at RM 0.12 (entered rate), 5% buffer; a listed currency at the BNM rate | Travel offered, Children not; target RM 3,260 worked out on the server; listed currency uses the BNM selling rate | Target RM 3,260 (TRY at the entered rate); THB 10,000 = RM 1273.2 at BNM 0.121257 + 5% (2026-11-24); a currency with no rate 422 | PASS |
+| M4-22 | State and zakat office | Profile state Selangor, then a made-up state | Zakat result names Lembaga Zakat Selangor with its link; unknown state 422 | Lembaga Zakat Selangor (LZS); gold price source bnm_kijang_emas | PASS |
 
 ## M5 Insurance
 
@@ -189,7 +192,7 @@ Run 2026-11-06T08:14:26.414Z. **144 of 144 passed**, 0 failed, 0 blocked.
 | HC-04 | A decision that leaves the user short | Monthly commitment of RM 4,000 on RM 3,000 surplus | Risky, the shortfall is the first reason | Risky: "You would be RM 1,000 short every month (left over falls from RM 3,000)." | PASS |
 | HC-05 | Invalid decisions | Unknown type; boat loan; RM 0 purchase | All 422 | 422, 422, 422 | PASS |
 | HC-10 | Income drop (resilience) | No income for 3 months, then for 12 months; RM 12,000 savings, RM 2,000 a month out; then 0% and 30 months | Savings cover 6 months: 3 months Tight with RM 6,000 left, 12 months Risky; bad input 422 | 3 months: Tight, RM 6,000 left; 12 months: Risky; bad input 422 | PASS |
-| HC-06 | Zakat | Savings RM 60,000, income RM 30,000, official nisab RM 42,047 | Savings RM 1,500, income RM 0 (below nisab) | RM 1,500 on savings, RM 0 on income; gold nisab RM 48029.25 | PASS |
+| HC-06 | Zakat | Savings RM 60,000, income RM 30,000, official nisab RM 42,047 | Savings RM 1,500, income RM 0 (below nisab) | RM 1,500 on savings, RM 0 on income; gold nisab RM 42543.35 | PASS |
 | HC-07 | Debt payoff plan | Card RM 6,000 at 18% (RM 300/mo), PTPTN RM 1,500 at 1% (RM 100/mo), RM 200 extra | Avalanche no dearer than snowball; both beat minimum payments | Avalanche RM 675.33 in 14 mo; snowball RM 791.86; minimum RM 1197.05 in 24 mo | PASS |
 | HC-08 | Loan check includes affordability | TC05b through /api/loan/predict | Response has the simulator result with the same instalment | Affordability: Tight | PASS |
 | HC-09 | Protection check | 2 dependants, 10 years, RM 50,000 cover; RM 12,000 savings, RM 7,500 debts saved; then 0 years | Emergency 6 months; need = income x 120 + debts; gap = need - savings - cover; bad years 422 | 6 months cover; need RM 607500, gap RM 545500 | PASS |
@@ -206,5 +209,5 @@ Run 2026-11-06T08:14:26.414Z. **144 of 144 passed**, 0 failed, 0 blocked.
 |---|---|---|---|---|---|
 | ML-01 | All models loaded | GET /health | category, loan, gold, insurance true | All 4 loaded | PASS |
 | ML-02 | Rejects invalid input | Empty description list; insurance with age 5 | 422 | 422 both | PASS |
-| ML-03 | Gold forecast shape | GET /forecast/gold?months=12 | Cautious < expected < optimistic; 80% band contains the median | -4.44% / 10.34% / 27.4% | PASS |
+| ML-03 | Gold forecast shape | GET /forecast/gold?months=12 | Cautious < expected < optimistic; 80% band contains the median | -4.25% / 11.13% / 28.99% | PASS |
 | ML-04 | Batch categorisation | 3 descriptions | 3 predictions with confidence 0-1 | Food & Dining, Utilities, Personal Transfer | PASS |

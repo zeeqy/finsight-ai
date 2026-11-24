@@ -13,13 +13,17 @@ const { getUserProfile, getMonthlySurplus } = require('../services/userFinance')
 const { getGoldOutlook } = require('../services/goldForecast');
 const { LOOKBACK_DAYS: DEPOSIT_LOOKBACK_DAYS, findDepositSuggestions } = require('../services/goalDeposits');
 const { houseCosts, carCosts } = require('../services/purchaseCosts');
+const { FX_CONFIG, getRates, toRinggit } = require('../services/exchangeRates');
 const { todayStr, goldOverride, computePlan, planGoal, planActiveGoals, surplusLeftFor, overallStatus } = require('../services/goalPlanner');
 
 const router = express.Router();
 router.use(authenticateToken);
 router.use(requireMysql);
 
-const GOAL_TYPES = ['kahwin', 'children', 'haji', 'house', 'car', 'custom'];
+const GOAL_TYPES = ['kahwin', 'children', 'travel', 'haji', 'house', 'car', 'custom'];
+// Travel replaced Children for new goals (Nov 24). Children goals already saved still load and can be edited.
+const NEW_GOAL_TYPES = GOAL_TYPES.filter((t) => t !== 'children');
+const CURRENCY_RE = /^[A-Z]{3}$/;
 const INCOME_GROUPS = ['B40', 'M40', 'T20'];
 const VEHICLES = Object.keys(SAVINGS_CONFIG.vehicles);
 
@@ -67,7 +71,16 @@ function parseGoalBody(body) {
   const costItems = Array.isArray(body.cost_items)
     ? body.cost_items
         .filter((i) => i && String(i.item_name || '').trim())
-        .map((i) => ({ item_name: String(i.item_name).trim().slice(0, 150), estimated_cost: Math.max(0, num(i.estimated_cost)) }))
+        .map((i) => {
+          const currency = CURRENCY_RE.test(String(i.currency || '').toUpperCase()) ? String(i.currency).toUpperCase() : 'MYR';
+          return {
+            item_name: String(i.item_name).trim().slice(0, 150),
+            estimated_cost: Math.max(0, num(i.estimated_cost)),
+            currency,
+            foreign_amount: currency === 'MYR' ? null : Math.max(0, num(i.foreign_amount)),
+            fx_rate: currency === 'MYR' ? null : num(i.fx_rate, 0) > 0 ? num(i.fx_rate) : null,
+          };
+        })
     : [];
 
   const itemsTotal = costItems.reduce((s, i) => s + i.estimated_cost, 0);
@@ -95,7 +108,32 @@ function parseGoalBody(body) {
     loan_tenure_months: tenureMonths,
     existing_commitments: Math.max(0, num(body.existing_commitments)),
     cost_items: costItems,
+    trip_currency: goalType === 'travel' && CURRENCY_RE.test(String(body.trip_currency || '').toUpperCase()) ? String(body.trip_currency).toUpperCase() : null,
+    fx_buffer_pct:
+      goalType === 'travel'
+        ? Math.min(FX_CONFIG.maxBufferPct, Math.max(0, num(body.fx_buffer_pct, FX_CONFIG.defaultBufferPct)))
+        : null,
   };
+}
+
+/**
+ * Lines in a foreign currency are converted on the server at today's BNM selling rate plus the
+ * buffer, so the saved RM figures never depend on what the browser sent. A currency BNM does not
+ * list (or BNM being unreachable) uses the rate the user entered. Then the target is re-summed.
+ */
+async function applyFx(g) {
+  const foreign = g.cost_items.filter((i) => i.currency !== 'MYR');
+  if (!foreign.length) return g;
+  const fx = await getRates();
+  for (const i of foreign) {
+    const rate = fx?.rates[i.currency] || i.fx_rate;
+    i.fx_rate = rate || null;
+    i.estimated_cost = toRinggit({ amount: i.foreign_amount, currency: i.currency, ratePerUnit: rate, bufferPct: g.fx_buffer_pct ?? FX_CONFIG.defaultBufferPct });
+  }
+  const total = round2(g.cost_items.reduce((s, i) => s + i.estimated_cost, 0));
+  if (!(total > 0)) throw new RangeError('Target amount must be greater than 0 (add cost items or enter a target).');
+  g.target_amount = total;
+  return g;
 }
 
 function shapeGoal(row) {
@@ -113,7 +151,7 @@ function shapeGoal(row) {
 const GOAL_SELECT = `SELECT id, goal_type, title, target_amount, current_saved,
     DATE_FORMAT(target_date, '%Y-%m-%d') AS target_date, savings_vehicle, expected_rate,
     required_monthly, feasibility, asset_price, loan_rate, loan_tenure_months,
-    est_monthly_instalment, projected_dsr, status, created_at
+    est_monthly_instalment, projected_dsr, trip_currency, fx_buffer_pct, status, created_at
   FROM life_goals`;
 
 async function saveGoal(userId, g, goalId = null) {
@@ -143,7 +181,7 @@ async function saveGoal(userId, g, goalId = null) {
   const values = [
     g.goal_type, g.title, g.target_amount, g.current_saved, g.target_date, g.savings_vehicle, g.expected_rate,
     plan.required_monthly, plan.feasibility, g.asset_price, g.loan_rate, g.loan_tenure_months,
-    lc ? lc.monthly_instalment : null, lc ? lc.projected_dsr : null,
+    lc ? lc.monthly_instalment : null, lc ? lc.projected_dsr : null, g.trip_currency, g.fx_buffer_pct,
   ];
 
   let id = goalId;
@@ -151,7 +189,8 @@ async function saveGoal(userId, g, goalId = null) {
     await db.query(
       `UPDATE life_goals SET goal_type = ?, title = ?, target_amount = ?, current_saved = ?, target_date = ?,
          savings_vehicle = ?, expected_rate = ?, required_monthly = ?, feasibility = ?, asset_price = ?,
-         loan_rate = ?, loan_tenure_months = ?, est_monthly_instalment = ?, projected_dsr = ?
+         loan_rate = ?, loan_tenure_months = ?, est_monthly_instalment = ?, projected_dsr = ?,
+         trip_currency = ?, fx_buffer_pct = ?
        WHERE id = ? AND user_id = ?`,
       [...values, goalId, userId]
     );
@@ -160,16 +199,16 @@ async function saveGoal(userId, g, goalId = null) {
     const [result] = await db.query(
       `INSERT INTO life_goals (goal_type, title, target_amount, current_saved, target_date, savings_vehicle,
          expected_rate, required_monthly, feasibility, asset_price, loan_rate, loan_tenure_months,
-         est_monthly_instalment, projected_dsr, user_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         est_monthly_instalment, projected_dsr, trip_currency, fx_buffer_pct, user_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [...values, userId]
     );
     id = result.insertId;
   }
 
   if (g.cost_items.length) {
-    await db.query('INSERT INTO goal_cost_items (goal_id, item_name, estimated_cost) VALUES ?', [
-      g.cost_items.map((i) => [id, i.item_name, i.estimated_cost]),
+    await db.query('INSERT INTO goal_cost_items (goal_id, item_name, estimated_cost, currency, foreign_amount, fx_rate) VALUES ?', [
+      g.cost_items.map((i) => [id, i.item_name, i.estimated_cost, i.currency === 'MYR' ? null : i.currency, i.foreign_amount, i.fx_rate]),
     ]);
   }
   return { id, plan, loan_check: lc };
@@ -188,7 +227,8 @@ router.get('/config', async (req, res) => {
     return res.json({
       success: true,
       data: {
-        goalTypes: GOAL_TYPES,
+        goalTypes: NEW_GOAL_TYPES,
+        fx: { defaultBufferPct: FX_CONFIG.defaultBufferPct, maxBufferPct: FX_CONFIG.maxBufferPct },
         incomeGroups: INCOME_GROUPS,
         vehicles: SAVINGS_CONFIG.vehicles,
         feasibilityBands: SAVINGS_CONFIG.feasibility,
@@ -237,6 +277,22 @@ router.get('/purchase-costs', async (req, res) => {
   }
 });
 
+// GET /api/goals/fx — today's BNM rates (RM per 1 unit, selling rate) for the Travel goal form
+router.get('/fx', async (req, res) => {
+  try {
+    const fx = await getRates();
+    if (!fx) {
+      return res.json({ success: true, data: { available: false, date: null, source: FX_CONFIG.source, currencies: [], ...FX_CONFIG } });
+    }
+    const currencies = Object.entries(fx.rates)
+      .map(([code, rate]) => ({ code, rate }))
+      .sort((a, b) => a.code.localeCompare(b.code));
+    return res.json({ success: true, data: { available: true, date: fx.date, source: fx.source, currencies, ...FX_CONFIG } });
+  } catch (err) {
+    return sendError(res, err, 'Failed to load exchange rates.');
+  }
+});
+
 // GET /api/goals/templates/:goalType?income_group=M40
 router.get('/templates/:goalType', async (req, res) => {
   try {
@@ -253,6 +309,8 @@ router.get('/templates/:goalType', async (req, res) => {
       item_name: r.item_name,
       default_cost: parseFloat(r.default_cost),
       source: r.source,
+      // Travel lines spent abroad are entered in the trip's currency
+      paid_in: /^In the local currency/.test(r.source || '') ? 'local' : 'MYR',
     }));
     return res.json({ success: true, data: { goal_type: goalType, income_group: specific.length ? group : 'ALL', items } });
   } catch (err) {
@@ -273,7 +331,7 @@ router.get('/', async (req, res) => {
     let items = [];
     let contribs = [];
     if (ids.length) {
-      [items] = await db.query('SELECT goal_id, item_name, estimated_cost FROM goal_cost_items WHERE goal_id IN (?) ORDER BY id', [ids]);
+      [items] = await db.query('SELECT goal_id, item_name, estimated_cost, currency, foreign_amount, fx_rate FROM goal_cost_items WHERE goal_id IN (?) ORDER BY id', [ids]);
       [contribs] = await db.query(
         `SELECT id, goal_id, amount, DATE_FORMAT(contributed_at, '%Y-%m-%d') AS contributed_at
          FROM goal_contributions WHERE goal_id IN (?) ORDER BY contributed_at DESC, id DESC`,
@@ -293,7 +351,13 @@ router.get('/', async (req, res) => {
       return {
         ...g,
         ...plan,
-        cost_items: items.filter((i) => i.goal_id === g.id).map((i) => ({ item_name: i.item_name, estimated_cost: parseFloat(i.estimated_cost) })),
+        cost_items: items.filter((i) => i.goal_id === g.id).map((i) => ({
+            item_name: i.item_name,
+            estimated_cost: parseFloat(i.estimated_cost),
+            currency: i.currency || 'MYR',
+            foreign_amount: i.foreign_amount === null ? null : parseFloat(i.foreign_amount),
+            fx_rate: i.fx_rate === null ? null : parseFloat(i.fx_rate),
+          })),
         contributions: contribs.filter((c) => c.goal_id === g.id).slice(0, 5).map((c) => ({ ...c, amount: parseFloat(c.amount) })),
       };
     });
@@ -325,7 +389,7 @@ router.get('/', async (req, res) => {
 // POST /api/goals
 router.post('/', async (req, res) => {
   try {
-    const g = parseGoalBody(req.body);
+    const g = await applyFx(parseGoalBody(req.body));
     const saved = await saveGoal(req.user.id, g);
     return res.status(201).json({ success: true, message: 'Goal created.', data: saved });
   } catch (err) {
@@ -346,7 +410,7 @@ router.put('/:id', async (req, res) => {
       return res.json({ success: true, message: 'Goal status updated.' });
     }
 
-    const g = parseGoalBody(req.body);
+    const g = await applyFx(parseGoalBody(req.body));
     const saved = await saveGoal(req.user.id, g, goalId);
     return res.json({ success: true, message: 'Goal updated.', data: saved });
   } catch (err) {
@@ -511,6 +575,7 @@ router.post('/simulate', async (req, res) => {
             .map(([month, price]) => ({ month, price })),
           path: o.path,
           model: o.model,
+          today: o.today || null, // BNM Kijang Emas price the forecast starts from
         };
       }
     }

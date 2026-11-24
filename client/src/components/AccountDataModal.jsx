@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Download, Loader2, Trash2 } from 'lucide-react';
+import { Download, Loader2, MonitorX, Trash2 } from 'lucide-react';
+import { forgetDevice } from '../lib/device';
 import { useAuth } from '../context/AuthContext';
 import { Field, Notice } from './ui/Controls';
 import { Modal } from './ui/Modal';
@@ -9,6 +10,7 @@ import { TermsList } from './TermsOfUse';
 /** "Your data and privacy": what is kept, download it all, or delete the account and everything in it. */
 export default function AccountDataModal({ onClose }) {
   const { authFetch, logout } = useAuth();
+  const [forgotten, setForgotten] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -72,6 +74,25 @@ export default function AccountDataModal({ onClose }) {
           <button type="button" onClick={download} disabled={Boolean(busy)} className="btn btn-soft">
             {busy === 'download' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
             Download my data
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-ink-2 max-w-[34ch]">
+            {forgotten
+              ? 'This browser no longer remembers your email, last page, month or drafts.'
+              : 'Clears what this browser remembers: your email for sign-in, last page and month, unsaved drafts.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              forgetDevice();
+              setForgotten(true);
+            }}
+            disabled={forgotten}
+            className="btn btn-soft"
+          >
+            <MonitorX className="w-4 h-4" aria-hidden="true" />
+            {forgotten ? 'Forgotten' : 'Forget this device'}
           </button>
         </div>
         {!confirming ? (

@@ -16,6 +16,7 @@ import PageHeader from '../components/ui/PageHeader';
 import { Loading, Notice } from '../components/ui/Controls';
 import { useConfirm } from '../components/ui/Modal';
 import { DEFAULT_CATEGORIES, downloadSampleCsv, monthName, monthlyTotals } from '../components/dashboard/dashboardUtils';
+import { getUserPref, setUserPref } from '../lib/device';
 
 /** Module 1: Spend Analyser. Data loading and actions live here; the UI is in components/dashboard. */
 export default function DashboardPage() {
@@ -61,10 +62,17 @@ export default function DashboardPage() {
   useEffect(() => {
     (async () => {
       const list = await loadPeriods();
-      if (list.length) setPeriod({ year: list[0].year, month: list[0].month });
+      // The month this user looked at last time, if it still has data; else the latest month
+      const last = getUserPref(user?.id, 'month');
+      const pick = (last && list.find((p) => p.year === last.year && p.month === last.month)) || list[0];
+      if (pick) setPeriod({ year: pick.year, month: pick.month });
       setPeriodsLoaded(true);
     })();
   }, [loadPeriods]);
+
+  useEffect(() => {
+    if (periodsLoaded && !isAllTime) setUserPref(user?.id, 'month', { year: period.year, month: period.month });
+  }, [periodsLoaded, isAllTime, period.year, period.month, user?.id]);
 
   const loadDashboardData = useCallback(async () => {
     try {

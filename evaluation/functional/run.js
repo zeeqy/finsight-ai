@@ -1597,6 +1597,54 @@ async function nov5Tests() {
     return 'RM 8,800 + RM 9,500; first home RM 0 by 2027; road tax RM 90';
   });
 
+  await tc('M4-21', M, 'Travel goal in a foreign currency', 'New-goal types; trip to Turkey: flights RM 2,000 + TRY 10,000 at RM 0.12 (entered rate), 5% buffer; a listed currency at the BNM rate', 'Travel offered, Children not; target RM 3,260 worked out on the server; listed currency uses the BNM selling rate', async () => {
+    const v = await newUser('travel');
+    const cfg = (await get('/api/goals/config', v.token)).data.data;
+    check(cfg.goalTypes.includes('travel') && !cfg.goalTypes.includes('children'), JSON.stringify(cfg.goalTypes));
+    const body = {
+      goal_type: 'travel',
+      title: 'Istanbul',
+      target_date: dateMonthsAhead(12),
+      trip_currency: 'TRY',
+      fx_buffer_pct: 5,
+      cost_items: [
+        { item_name: 'Flights', estimated_cost: 2000, currency: 'MYR' },
+        // estimated_cost from the browser is ignored: the server converts
+        { item_name: 'Accommodation', estimated_cost: 1, currency: 'TRY', foreign_amount: 10000, fx_rate: 0.12 },
+      ],
+    };
+    const r = await post('/api/goals', body, v.token);
+    check(r.status === 201, `${r.status} ${r.data?.message}`);
+    const g = (await get('/api/goals', v.token)).data.data.goals.find((x) => x.id === r.data.data.id);
+    const acc = g.cost_items.find((i) => i.item_name === 'Accommodation');
+    check(g.target_amount === 3260 && acc.estimated_cost === 1260 && acc.currency === 'TRY' && acc.foreign_amount === 10000, JSON.stringify(g.cost_items));
+    check(g.trip_currency === 'TRY' && g.fx_buffer_pct === 5, `${g.trip_currency} ${g.fx_buffer_pct}`);
+    const fx = (await get('/api/goals/fx', v.token)).data.data;
+    let listed = 'BNM rates not reachable from this machine, listed-currency check skipped';
+    if (fx.available) {
+      const thb = fx.currencies.find((c) => c.code === 'THB');
+      const t = await post('/api/goals', { ...body, title: 'Bangkok', trip_currency: 'THB', cost_items: [{ item_name: 'Hotel', estimated_cost: 1, currency: 'THB', foreign_amount: 10000, fx_rate: 99 }] }, v.token);
+      const tg = (await get('/api/goals', v.token)).data.data.goals.find((x) => x.id === t.data.data.id);
+      const want = Math.round(10000 * thb.rate * 1.05 * 100) / 100;
+      check(Math.abs(tg.target_amount - want) < 0.01, `THB ${tg.target_amount} vs ${want}`);
+      listed = `THB 10,000 = RM ${tg.target_amount} at BNM ${thb.rate} + 5% (${fx.date})`;
+    }
+    const none = await post('/api/goals', { ...body, cost_items: [{ item_name: 'Hotel', currency: 'XYZ', foreign_amount: 100 }] }, v.token);
+    check(none.status === 422, `no rate: ${none.status}`);
+    return `Target RM 3,260 (TRY at the entered rate); ${listed}; a currency with no rate 422`;
+  });
+
+  await tc('M4-22', M, 'State and zakat office', 'Profile state Selangor, then a made-up state', 'Zakat result names Lembaga Zakat Selangor with its link; unknown state 422', async () => {
+    const v = await newUser('state');
+    const before = (await post('/api/profile/zakat', { savings: 1000 }, v.token)).data.data;
+    check(before.zakat_body === null, 'zakat body without a state');
+    check((await api(MAIN, 'PATCH', '/api/auth/me', { token: v.token, body: { state: 'selangor' } })).status === 200, 'state not saved');
+    const z = (await post('/api/profile/zakat', { savings: 1000 }, v.token)).data.data;
+    check(z.zakat_body?.body === 'Lembaga Zakat Selangor (LZS)' && /^https:/.test(z.zakat_body.url), JSON.stringify(z.zakat_body));
+    check((await api(MAIN, 'PATCH', '/api/auth/me', { token: v.token, body: { state: 'atlantis' } })).status === 422, 'unknown state accepted');
+    return `${z.zakat_body.body}; gold price source ${z.gold.source}`;
+  });
+
   M = 'M5 Insurance';
   const u = await newUser('quotes', { income: 5000 });
   await tc('M5-12', M, 'Add quotes', 'Two medical cards, one life plan; a medical quote with no annual limit', '201 x3; 422 with a message', async () => {
@@ -1731,6 +1779,15 @@ async function launchTests() {
     return 'Third refused with a wait time';
   });
 
+  await tc('SEC-13', M, 'Site-wide advisor limit', 'Whole-site limit 1 question per 24 hours (more already asked today); a new user asks', '200, answered by the offline rules (no LLM call), site_limited true and the reply says why', async () => {
+    const u = await prodUser('sitelimit', '192.0.2.89');
+    check(u.status === 201, `sign-up: ${u.status}`);
+    const r = await prodApi('POST', '/api/advisor/chat', { ip: '192.0.2.89', token: u.token, body: { message: 'How much did I spend?' } });
+    check(r.status === 200 && r.data.site_limited === true && r.data.provider === 'local', `${r.status} ${r.data?.provider} ${r.data?.site_limited}`);
+    check(/for the whole site/.test(r.data.reply), 'reply does not say why');
+    return 'Offline answer with the site-limit note';
+  });
+
   await tc(
     'SEC-10',
     M,
@@ -1860,6 +1917,7 @@ async function main() {
     TRUST_PROXY: '1',
     CORS_ORIGIN: PROD_ORIGIN,
     ADVISOR_DAILY_LIMIT: '2',
+    ADVISOR_GLOBAL_DAILY_LIMIT: '1',
     REGISTER_MAX_PER_IP: '3',
     CHECK_HOURLY_LIMIT: '2',
     UPLOAD_HOURLY_LIMIT: '2',

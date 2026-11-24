@@ -23,6 +23,7 @@ from features.insurance_features import FEATURE_LABELS as INSURANCE_LABELS
 from features.insurance_features import form_to_features as insurance_form_to_features
 from features.insurance_features import linear_shap as insurance_linear_shap
 from features.loan_features import FEATURE_LABELS, form_to_features, out_of_range
+from gold_update import start_background_updates
 
 MODELS_DIR = Path(os.environ.get("FINSIGHT_MODELS_DIR", Path(__file__).parent / "models"))
 
@@ -49,6 +50,8 @@ def load_models():
 @asynccontextmanager
 async def lifespan(_app):
     load_models()
+    # Adds each ended month of Bank Negara Kijang Emas prices to the gold model and refits it
+    start_background_updates(MODELS)
     yield
 
 
@@ -194,6 +197,10 @@ def forecast_gold(months: int = Query(60, ge=1, le=600)):
             "backtest_mape_12m": backtest["arima"]["mape"],
             "naive_mape_12m": backtest["naive"]["mape"],
             "interval80_coverage_12m": backtest["arima_80pct_interval_coverage"],
+            # Months added after training from Bank Negara Kijang Emas prices (gold_update.py)
+            "bnm_months": bundle.get("bnm_months", []),
+            "bnm_ratio": bundle.get("bnm_ratio"),
+            "refitted_at": bundle.get("refitted_at"),
         },
     }
 

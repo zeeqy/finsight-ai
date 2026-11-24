@@ -43,6 +43,7 @@ import AffordabilityCard from '../components/loan/AffordabilityCard';
 import DebtPlannerCard from '../components/loan/DebtPlannerCard';
 import { CHART, kFormat } from '../components/ui/chartTheme';
 import { EASE, bringIntoView, rise } from '../lib/motion';
+import { getDraft, setDraft } from '../lib/device';
 
 const fmtRM = (n) =>
   `RM ${Number(n || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -298,7 +299,8 @@ export default function LoanPage() {
   const { user, authFetch } = useAuth();
   const confirm = useConfirm();
   const [config, setConfig] = useState(null);
-  const [form, setForm] = useState({
+  // An unfinished check is kept on this browser until sign-out (lib/device.js)
+  const [form, setForm] = useState(() => ({
     loan_type: 'car',
     item_price: '80000',
     down_payment: '8000',
@@ -311,7 +313,11 @@ export default function LoanPage() {
     years_employed: '2',
     dependants: '0',
     age: '',
-  });
+    ...(getDraft(user?.id, 'loan') || {}),
+  }));
+  useEffect(() => {
+    setDraft(user?.id, 'loan', form);
+  }, [user?.id, form]);
   const [commitments, setCommitments] = useState({});
   const [showCommitments, setShowCommitments] = useState(true);
   const [preview, setPreview] = useState(null);

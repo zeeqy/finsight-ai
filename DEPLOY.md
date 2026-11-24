@@ -173,7 +173,7 @@ Tables are created and updated by the app at start-up, so no manual database ste
 | JSON fallback store | used when MySQL is down | off: the app retries MySQL, then stops (`DB_FALLBACK`) |
 | Visitor IP for limits | direct | from Caddy (`TRUST_PROXY=1`), so one person's failed sign-ins do not block everyone |
 | CORS | any localhost | only `https://DOMAIN` |
-| Advisor questions | no limit | 30 per user per 24 hours (`ADVISOR_DAILY_LIMIT`) |
+| Advisor questions | no limit | 20 per user per 24 hours (`ADVISOR_DAILY_LIMIT`), and 300 for the whole site (`ADVISOR_GLOBAL_DAILY_LIMIT`); past the site limit the advisor answers from its offline rules |
 | New accounts | no limit | 5 per IP per hour (`REGISTER_MAX_PER_IP`) |
 | Security headers | basic | plus HSTS and a Content-Security-Policy |
 | Error replies | include details | plain message only |

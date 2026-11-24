@@ -79,7 +79,9 @@ export default function ZakatCard({ monthlyIncome }) {
             <span className="text-ink-2">
               {result.nisab_source === 'entered'
                 ? '(the figure you entered)'
-                : `(85 g at ${fmtRM(result.gold.price)} a gram, ${monthLabel(result.gold.month)} gold price${result.gold.source === 'fallback' ? ', stored figure because the gold service is offline' : ''})`}
+                : result.gold.source === 'bnm_kijang_emas'
+                  ? `(85 g at ${fmtRM(result.gold.price)} a gram, Bank Negara's Kijang Emas price on ${result.gold.date})`
+                  : `(85 g at ${fmtRM(result.gold.price)} a gram, ${monthLabel(result.gold.month)} gold price${result.gold.source === 'fallback' ? ', stored figure because the gold service is offline' : ''})`}
             </span>
           </p>
           <ul className="divide-y divide-line rounded-xl border border-line">
@@ -106,6 +108,21 @@ export default function ZakatCard({ monthlyIncome }) {
               <span className="num">{fmtRM(result.total)}</span>
             </li>
           </ul>
+          {result.zakat_body ? (
+            <p className="text-sm">
+              Your state ({result.zakat_body.state}):{' '}
+              {result.zakat_body.url ? (
+                <a href={result.zakat_body.url} target="_blank" rel="noopener noreferrer" className="link">
+                  {result.zakat_body.body}
+                </a>
+              ) : (
+                <span className="font-semibold">{result.zakat_body.body}</span>
+              )}
+              , which announces the official nisab and takes payment.
+            </p>
+          ) : (
+            <p className="t-note">Set your state in Edit profile to see your state's zakat office here.</p>
+          )}
           <p className="t-note">
             An estimate to plan with. Confirm the amount with your state zakat office. Zakat paid to a recognised body can be claimed as an
             income tax rebate.

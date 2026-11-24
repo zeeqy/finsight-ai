@@ -6,6 +6,8 @@ import ServiceStatus from './ServiceStatus';
 import Backdrop from './Backdrop';
 import { Loading } from './ui/Controls';
 import { EASE } from '../lib/motion';
+import { useAuth } from '../context/AuthContext';
+import { getUserPref, setUserPref } from '../lib/device';
 
 // Module pages load on demand, so the login screen does not download the charts library
 const pageLoaders = {
@@ -32,7 +34,15 @@ function ScrollProgress() {
  * sign-in screen (the first paint most visitors see) stays small.
  */
 export default function AppShell() {
-  const [activeTab, setActiveTab] = useState('home'); // key of PAGES
+  const { user } = useAuth();
+  // Reopens the page this user had open last time on this browser
+  const [activeTab, setActiveTab] = useState(() => {
+    const last = getUserPref(user?.id, 'tab');
+    return last && PAGES[last] ? last : 'home';
+  }); // key of PAGES
+  useEffect(() => {
+    setUserPref(user?.id, 'tab', activeTab);
+  }, [user?.id, activeTab]);
   const Page = PAGES[activeTab];
 
   useEffect(() => {

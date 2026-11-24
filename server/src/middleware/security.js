@@ -78,7 +78,7 @@ function securityHeaders({ indexHtmlPath } = {}) {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('X-Frame-Options', 'DENY');
     res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()');
     res.set('Cross-Origin-Opener-Policy', 'same-origin');
     if (isProduction) {
       res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

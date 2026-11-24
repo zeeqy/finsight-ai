@@ -26,6 +26,14 @@ const COST_TEMPLATES = [
   { goal_type: 'children', income_group: 'T20', item_name: 'Raising a child, birth to 18', default_cost: 360000, source: `${SRC_CHILD}: T20 RM250k-470k (midpoint)` },
   { goal_type: 'children', income_group: 'ALL', item_name: 'Raising a child, birth to 18', default_cost: 0, source: `${SRC_CHILD} gives B40/T20 only - enter your own estimate` },
 
+  // Travel (Nov 24, replaces Children for new goals). Trip costs depend on the place, dates and
+  // travel style, so no figure is seeded. The form marks the lines paid in the local currency.
+  { goal_type: 'travel', income_group: 'ALL', item_name: 'Flights', default_cost: 0, source: 'Paid in ringgit - enter the fare you found' },
+  { goal_type: 'travel', income_group: 'ALL', item_name: 'Accommodation', default_cost: 0, source: 'In the local currency - converted at the BNM rate' },
+  { goal_type: 'travel', income_group: 'ALL', item_name: 'Food and local transport', default_cost: 0, source: 'In the local currency - converted at the BNM rate' },
+  { goal_type: 'travel', income_group: 'ALL', item_name: 'Activities and entry fees', default_cost: 0, source: 'In the local currency - converted at the BNM rate' },
+  { goal_type: 'travel', income_group: 'ALL', item_name: 'Travel insurance and visa', default_cost: 0, source: 'Paid in ringgit - enter your quote' },
+
   // Haji 1447H/2026
   { goal_type: 'haji', income_group: 'B40', item_name: 'Haji package (B40 subsidised rate)', default_cost: 15000, source: SRC_HAJI },
   { goal_type: 'haji', income_group: 'M40', item_name: 'Haji package (M40 subsidised rate)', default_cost: 23500, source: SRC_HAJI },

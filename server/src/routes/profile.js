@@ -18,9 +18,10 @@ const requireMysql = require('../middleware/requireMysql');
 const { getFinancialProfile } = require('../services/financialProfile');
 const { simulateDecision, currentHealth } = require('../services/decisionSimulator');
 const { calculateZakat, ZAKAT_CONFIG } = require('../services/zakat');
-const { getGoldOutlook } = require('../services/goldForecast');
+const { getGoldOutlook, getGoldToday } = require('../services/goldForecast');
 const { REFERENCE_BUDGETS } = require('../data/referenceBudgets');
 const savings = require('../services/emergencySavings');
+const { ZAKAT_BODIES } = require('../data/zakatBodies');
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -119,10 +120,14 @@ router.post('/zakat', async (req, res) => {
     const savings = Math.max(0, parseFloat(req.body.savings) || 0);
     const annualIncome = Math.max(0, parseFloat(req.body.annual_income) || 0);
     const nisabOverride = parseFloat(req.body.nisab) || null;
-    const outlook = await getGoldOutlook(1);
-    const gold = outlook?.last_actual
-      ? { price: outlook.last_actual.price, month: outlook.last_actual.month, source: 'gold_dataset' }
-      : { price: ZAKAT_CONFIG.fallbackGoldPricePerGram, month: ZAKAT_CONFIG.fallbackGoldMonth, source: 'fallback' };
+    // Today's Kijang Emas price first (BNM), then the gold dataset's last month, then the fixed fallback
+    const today = await getGoldToday();
+    const outlook = today ? null : await getGoldOutlook(1);
+    const gold = today
+      ? { price: today.price, month: today.month, date: today.date, source: 'bnm_kijang_emas' }
+      : outlook?.last_actual
+        ? { price: outlook.last_actual.price, month: outlook.last_actual.month, source: 'gold_dataset' }
+        : { price: ZAKAT_CONFIG.fallbackGoldPricePerGram, month: ZAKAT_CONFIG.fallbackGoldMonth, source: 'fallback' };
     const result = calculateZakat({
       savings,
       annualIncome,
@@ -130,7 +135,13 @@ router.post('/zakat', async (req, res) => {
       nisabOverride,
       heldOneYear: req.body.held_one_year !== false,
     });
-    return res.json({ success: true, data: { ...result, gold, nisab_grams: ZAKAT_CONFIG.nisabGoldGrams, rule_source: ZAKAT_CONFIG.source } });
+    // The user's state zakat body (profile, optional), which announces the official nisab
+    const [[u]] = await db.query('SELECT state FROM users WHERE id = ?', [req.user.id]);
+    const zakatBody = u?.state && ZAKAT_BODIES[u.state] ? { key: u.state, ...ZAKAT_BODIES[u.state] } : null;
+    return res.json({
+      success: true,
+      data: { ...result, gold, nisab_grams: ZAKAT_CONFIG.nisabGoldGrams, rule_source: ZAKAT_CONFIG.source, zakat_body: zakatBody },
+    });
   } catch (err) {
     return sendError(res, err, 'Failed to work out zakat.');
   }

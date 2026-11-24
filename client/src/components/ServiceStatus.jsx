@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Notice } from './ui/Controls';
+import { SITE } from '../lib/site';
 
 function useServiceHealth() {
   const [health, setHealth] = useState(null);
@@ -44,7 +45,18 @@ export default function ServiceStatus({ children }) {
         <span>
           {status.db}, {status.ml}
         </span>
-        <span>Estimates only, not financial advice.</span>
+        <span>
+          Estimates only, not financial advice.
+          {SITE.contactEmail && (
+            <>
+              {' '}
+              Questions or problems?{' '}
+              <a href={`mailto:${SITE.contactEmail}`} className="link">
+                Contact us
+              </a>
+            </>
+          )}
+        </span>
       </footer>
     </>
   );

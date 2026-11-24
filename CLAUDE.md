@@ -619,6 +619,16 @@ cd ml-service && .venv\Scripts\python -m uvicorn main:app --reload --port 8000
 
 ---
 
+## Nov 24 additions (details and test steps: CHANGES_2026-11-24.md)
+- **Travel goal replaces Children** for new goals (old Children goals still load). Costs abroad in the local currency, converted on the server at the Bank Negara selling rate (`services/exchangeRates.js`, `GET /api/goals/fx`, 26 currencies) + a buffer (default 5%); other currencies use a rate the user enters. New columns: life_goals.trip_currency/fx_buffer_pct, goal_cost_items.currency/foreign_amount/fx_rate. **Report still says children: Zeeq to update later.**
+- **Gold:** `services/goldForecast.js` anchors the ARIMA path on today's Kijang Emas price (BNM API, mid of buy/sell per gram) and measures growth from today; zakat nisab uses it too. Model and history unchanged (to Sep 2026).
+- **Device memory** (`client/src/lib/device.js`): optional remembered email ("Welcome back"), last page, last dashboard month, loan form draft (cleared on sign-out); "Forget this device" in Your data and privacy. Never the password or token.
+- **State** (users.state, optional, no GPS) → state zakat body on the Zakat card (`data/zakatBodies.js`, links checked Nov 24; Perak no link).
+- **Site-wide advisor limit** `ADVISOR_GLOBAL_DAILY_LIMIT` (500 in production): past it, offline rules with a note (`site_limited`).
+- **Contact:** haziqdanishamir@gmail.com default in `lib/site.js` (footer, sign-in, privacy, Terms). Zeeq typed gmai.com; confirm.
+- **Round 2:** "Use my location" in Edit profile (`client/src/lib/stateFromLocation.js`, nearest of ~150 towns, in the browser only; Permissions-Policy `geolocation=(self)`). Gold auto-update `ml-service/gold_update.py`: each ended month of BNM Kijang Emas (mid, ÷ 1.041 ratio to the training series) appended and ARIMA refitted at start-up and daily (`GOLD_AUTO_UPDATE=off`). Production advisor limits now 20 per user, 300 site-wide.
+- Tests: unit 109/109, functional `--no-llm` 147/147 (M4-21, M4-22, SEC-13).
+
 ## Public launch prep (Nov 5)
 Zeeq wants FinSight open to everyone: free hosting first (Oracle Cloud Always Free recommended), a paid server later. Full steps and the pre-launch checklist: `DEPLOY.md`.
 - **Deploy files:** `Dockerfile` (builds the client, runs Express, which now serves `client/dist` in production), `ml-service/Dockerfile` (python:3.14-slim, models only), `docker-compose.yml` (mysql 8.4, ml (no public port), app, caddy), `deploy/Caddyfile` (automatic HTTPS), `deploy/backup.sh` (daily mysqldump, keeps 14), `.env.production.example`. Docker is not installed on Zeeq's laptop, so the images have **not been built yet**; first build happens on the server.
@@ -629,6 +639,7 @@ Zeeq wants FinSight open to everyone: free hosting first (Oracle Cloud Always Fr
   - Headers: nosniff, frame DENY, referrer, permissions, COOP, HSTS, and a CSP (inline theme script allowed by hash; `wasm-unsafe-eval` for the mascot's mesh decoder; `font-src data:` for Vite-inlined fonts)
   - JSON bodies ≤ 200 kb; 500s give a plain message; `error.message` no longer returned on register/login/upload
   - **JSON fallback off** (`DB_FALLBACK`): the app retries MySQL 20 × 3 s, then exits
+- **Dev: MySQL started after the API (Nov 14):** on the JSON fallback, `db.js` checks for MySQL every `DB_RETRY_SECONDS` (default 10, 0 = off) and switches to it once it is up (tables verified, log line says so); no API restart needed. Data saved to the JSON store meanwhile stays there, and sign-ins made on it stop working (different user ids). Tested with a relay on an empty port: switched within one retry; unit 106/106, functional `--no-llm` 144/144.
 - **Limits:** advisor 30 questions per user per rolling 24 h (`ADVISOR_DAILY_LIMIT`, 429 `ADVISOR_DAILY_LIMIT`, counted from `chat_messages`; questions ≤ 2,000 chars); sign-ups 5 per IP per hour (`middleware/registerLimiter.js`, `REGISTER_MAX_PER_IP`). Both off by default outside production so tests and evaluation scripts still run.
 - **Sign-up:** a box "I am 18 or older and agree to the Terms of use" (`accept_terms: true` required, 400 `TERMS_REQUIRED`); age 18–100 at sign-up and in the profile (was 16); `users.terms_accepted_at`. Test and seed scripts send `accept_terms`.
 - **Terms of use** (`components/TermsOfUse.jsx`): link on the register page, also in "Your data and privacy". Site facts come from build-time env (`lib/site.js`: `VITE_CONTACT_EMAIL`, `VITE_DATA_LOCATION`, `VITE_OPERATOR`), shown in the privacy notice (new "Where it is kept" point, contact for data requests).

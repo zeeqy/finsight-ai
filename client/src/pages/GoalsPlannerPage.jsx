@@ -15,6 +15,7 @@ import {
   Pause,
   Pencil,
   PiggyBank,
+  Plane,
   Play,
   Plus,
   Star,
@@ -36,6 +37,7 @@ import { CHART } from '../components/ui/chartTheme';
 import CommitmentsModal, { COMMITMENTS_CHANGED } from '../components/CommitmentsModal';
 import ZakatCard from '../components/goals/ZakatCard';
 import DepositSuggestions from '../components/goals/DepositSuggestions';
+import TravelFields, { lineRinggit } from '../components/goals/TravelFields';
 import { EASE, SPRING, rise, stagger } from '../lib/motion';
 import { fmtDuration, timeUntil } from '../lib/format';
 
@@ -47,12 +49,16 @@ const fmtDate = (s) =>
 
 const GOAL_META = {
   kahwin: { label: 'Kahwin', sub: 'Wedding', icon: Heart, tone: 'pink' },
+  travel: { label: 'Travel', sub: 'A trip abroad, in its currency', icon: Plane, tone: 'blue' },
+  // No longer offered for new goals (Nov 24); kept so goals saved before still show
   children: { label: 'Children', sub: 'Raising a child', icon: Baby, tone: 'blue' },
   haji: { label: 'Haji', sub: 'Pilgrimage', icon: Moon, tone: 'green' },
   house: { label: 'House', sub: 'Down payment + costs', icon: Home, tone: 'orange' },
   car: { label: 'Car', sub: 'Down payment + costs', icon: Car, tone: 'purple' },
   custom: { label: 'Custom', sub: 'Your own goal', icon: Star, tone: 'gold' },
 };
+
+const NEW_GOAL_TYPES = Object.keys(GOAL_META).filter((k) => k !== 'children');
 
 /** One line on each savings vehicle, for someone choosing for the first time. */
 const VEHICLE_HINT = {
@@ -93,8 +99,15 @@ function StatusTag({ value }) {
 function GoldForecastChart({ outlook }) {
   const data = [
     ...outlook.history.map((h) => ({ month: h.month, actual: h.price })),
-    ...outlook.path.map((p) => ({ month: p.month, median: p.median, band: [p.lower80, p.upper80] })),
+    ...outlook.path.map((p, i) => ({
+      month: p.month,
+      median: p.median,
+      band: [p.lower80, p.upper80],
+      // Today's Kijang Emas price joins the history line to the forecast
+      ...(i === 0 && outlook.today && { actual: outlook.today.price }),
+    })),
   ];
+  const today = outlook.today;
   return (
     <Card
       icon={Coins}
@@ -102,7 +115,15 @@ function GoldForecastChart({ outlook }) {
       title="Gold price forecast"
       note={
         <>
-          RM per gram. Last: <span className="num font-semibold text-ink">{fmtRM(outlook.last_actual.price)}</span> ({outlook.last_actual.month})
+          {today ? (
+            <>
+              RM per gram. Today: <span className="num font-semibold text-ink">{fmtRM(today.price)}</span> (Kijang Emas, {fmtDate(today.date)})
+            </>
+          ) : (
+            <>
+              RM per gram. Last: <span className="num font-semibold text-ink">{fmtRM(outlook.last_actual.price)}</span> ({outlook.last_actual.month})
+            </>
+          )}
         </>
       }
     >
@@ -122,7 +143,17 @@ function GoldForecastChart({ outlook }) {
         </ComposedChart>
       </ResponsiveContainer>
       <p className="t-note mt-2">
-        {outlook.model.name}, World Bank gold prices × USD/MYR from the US Federal Reserve (FRED). Backtest error at 12 months:{' '}
+        {today && (
+          <>
+            Today's price is the middle of Bank Negara's Kijang Emas buying ({fmtRM(today.buying)}) and selling (
+            {fmtRM(today.selling)}) price per gram; shops and gold accounts add their own margin. The forecast starts from it.{' '}
+          </>
+        )}
+        {outlook.model.name}, trained on World Bank gold prices × USD/MYR from the US Federal Reserve (FRED)
+        {outlook.model.bnm_months?.length
+          ? `, then refitted by itself with Bank Negara's monthly Kijang Emas average for ${outlook.model.bnm_months.join(', ')}`
+          : ''}
+        ; data to {outlook.last_actual.month}. Backtest error at 12 months:{' '}
         {outlook.model.backtest_mape_12m}% (vs {outlook.model.naive_mape_12m}% for "price stays the same").
       </p>
     </Card>
@@ -152,7 +183,14 @@ function goalToForm(goal) {
   return {
     items: goal.cost_items.length
       ? // Saved figures are the user's: worked-out costs do not overwrite them
-        goal.cost_items.map((i) => ({ item_name: i.item_name, estimated_cost: String(i.estimated_cost), source: null, edited: true }))
+        goal.cost_items.map((i) => ({
+          item_name: i.item_name,
+          estimated_cost: String(i.estimated_cost),
+          source: null,
+          edited: true,
+          paid_in: i.currency && i.currency !== 'MYR' ? 'local' : 'MYR',
+          foreign_amount: i.foreign_amount !== null && i.foreign_amount !== undefined ? String(i.foreign_amount) : '',
+        }))
       : [{ item_name: 'Target amount', estimated_cost: String(goal.target_amount), source: null }],
     asset: {
       price: price ? String(price) : '',
@@ -160,6 +198,11 @@ function goalToForm(goal) {
       rate: goal.loan_rate !== null && goal.loan_rate !== undefined ? String(goal.loan_rate) : '',
       tenureYears: goal.loan_tenure_months ? String(Math.round((goal.loan_tenure_months / 12) * 10) / 10) : '',
       commitments: '0', // not stored; only used for the live DSR check
+    },
+    trip: {
+      currency: goal.trip_currency || 'THB',
+      buffer: String(goal.fx_buffer_pct ?? 5),
+      manualRate: String(goal.cost_items.find((i) => i.fx_rate)?.fx_rate ?? ''),
     },
   };
 }
@@ -170,7 +213,7 @@ function goalToForm(goal) {
 function GoalTypeChoice({ onPick }) {
   return (
     <m.ul className="grid grid-cols-1 sm:grid-cols-2 gap-3" variants={stagger(0.04)} initial="hidden" animate="show">
-      {Object.entries(GOAL_META).map(([key, meta]) => (
+      {NEW_GOAL_TYPES.map((key) => [key, GOAL_META[key]]).map(([key, meta]) => (
         <m.li key={key} variants={rise}>
           <button
             type="button"
@@ -295,10 +338,14 @@ function NewGoalModal({ config, goal = null, initialType = null, onClose, onSave
   const [loanCheck, setLoanCheck] = useState(null);
   const [buy, setBuy] = useState({ firstHome: false, engineCc: '' });
   const [costNote, setCostNote] = useState(null);
+  const [trip, setTrip] = useState(initial?.trip ?? { currency: 'THB', buffer: String(config.fx?.defaultBufferPct ?? 5), manualRate: '' });
+  const [fx, setFx] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const isAssetGoal = goalType === 'house' || goalType === 'car';
+  const isTravel = goalType === 'travel';
+  const fxRate = fx?.currencies?.find((c) => c.code === trip.currency)?.rate || parseFloat(trip.manualRate) || 0;
   const target = items.reduce((s, i) => s + (parseFloat(i.estimated_cost) || 0), 0);
   const downPayment = Math.round(((parseFloat(asset.price) || 0) * (parseFloat(asset.downPct) || 0)) / 100);
 
@@ -334,6 +381,8 @@ function NewGoalModal({ config, goal = null, initialType = null, onClose, onSave
             item_name: i.item_name,
             estimated_cost: String(loanCfg && i.item_name === 'Down payment' ? exampleDown : i.default_cost),
             source: i.source,
+            paid_in: i.paid_in === 'local' ? 'local' : 'MYR',
+            foreign_amount: '',
           }))
         );
       }
@@ -346,6 +395,23 @@ function NewGoalModal({ config, goal = null, initialType = null, onClose, onSave
     if (initialType) pickType(initialType);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Travel: load today's BNM rates once, and keep the ringgit of every local-currency line in step
+  // with the rate and buffer
+  useEffect(() => {
+    if (!isTravel || fx) return;
+    authFetch('/api/goals/fx')
+      .then((r) => r.json())
+      .then((d) => setFx(d.success ? d.data : { available: false, currencies: [] }))
+      .catch(() => setFx({ available: false, currencies: [] }));
+  }, [isTravel, fx, authFetch]);
+
+  useEffect(() => {
+    if (!isTravel) return;
+    setItems((list) =>
+      list.map((i) => (i.paid_in === 'local' ? { ...i, estimated_cost: String(lineRinggit(i.foreign_amount, fxRate, trip.buffer)) } : i))
+    );
+  }, [isTravel, fxRate, trip.buffer]);
 
   // Keep the "Down payment" line in sync with price x %
   useEffect(() => {
@@ -441,7 +507,12 @@ function NewGoalModal({ config, goal = null, initialType = null, onClose, onSave
           target_date: targetDate,
           current_saved: currentSaved,
           savings_vehicle: vehicle,
-          cost_items: items,
+          cost_items: items.map((i) =>
+            isTravel && i.paid_in === 'local'
+              ? { ...i, currency: trip.currency, foreign_amount: i.foreign_amount, fx_rate: fxRate || null }
+              : { ...i, currency: 'MYR' }
+          ),
+          ...(isTravel && { trip_currency: trip.currency, fx_buffer_pct: trip.buffer }),
           ...(isAssetGoal && {
             asset_price: asset.price,
             down_payment: downPayment,
@@ -468,7 +539,7 @@ function NewGoalModal({ config, goal = null, initialType = null, onClose, onSave
 
   // Choosing the goal type is step 1 of a new goal; editing starts at the details
   const detailsStep = editing ? 1 : 2;
-  const costsStep = detailsStep + (isAssetGoal ? 2 : 1);
+  const costsStep = detailsStep + (isAssetGoal || isTravel ? 2 : 1);
 
   return (
     <Modal
@@ -566,6 +637,12 @@ function NewGoalModal({ config, goal = null, initialType = null, onClose, onSave
                 </Step>
               )}
 
+              {isTravel && (
+                <Step n={detailsStep + 1} id="trip-title" title="Trip and currency" note="Costs abroad are entered in the local currency.">
+                  <TravelFields fx={fx} trip={trip} onChange={setTrip} rate={fxRate} />
+                </Step>
+              )}
+
               <Step
                 n={costsStep}
                 id="costs-title"
@@ -585,22 +662,62 @@ function NewGoalModal({ config, goal = null, initialType = null, onClose, onSave
                 <ul className="space-y-2">
                   {items.map((item, idx) => (
                     <li key={idx}>
-                      <div className="flex gap-2">
+                      <div className={`flex gap-2 ${isTravel ? 'flex-wrap' : ''}`}>
                         <input
-                          className="field flex-1 min-w-0"
+                          className={`field min-w-0 ${isTravel ? 'basis-full' : 'flex-1'}`}
                           aria-label={`Item ${idx + 1} name`}
                           value={item.item_name}
                           placeholder="Item"
                           onChange={(e) => setItems(items.map((it, i) => (i === idx ? { ...it, item_name: e.target.value } : it)))}
                         />
-                        <MoneyInput
-                          min="0"
-                          className="field num w-28 shrink-0"
-                          aria-label={`${item.item_name || `Item ${idx + 1}`} cost in RM`}
-                          value={item.estimated_cost}
-                          placeholder="0"
-                          onChange={(e) => setItems(items.map((it, i) => (i === idx ? { ...it, estimated_cost: e.target.value, edited: true } : it)))}
-                        />
+                        {isTravel && (
+                          <button
+                            type="button"
+                            className="btn btn-soft btn-sm shrink-0 num w-14"
+                            title="Switch this line between ringgit and the local currency"
+                            aria-label={`${item.item_name || `Item ${idx + 1}`} is in ${item.paid_in === 'local' ? trip.currency || 'the local currency' : 'ringgit'}. Switch currency`}
+                            onClick={() =>
+                              setItems(
+                                items.map((it, i) =>
+                                  i !== idx
+                                    ? it
+                                    : it.paid_in === 'local'
+                                      ? { ...it, paid_in: 'MYR', foreign_amount: '' }
+                                      : { ...it, paid_in: 'local', foreign_amount: '', estimated_cost: '0' }
+                                )
+                              )
+                            }
+                          >
+                            {item.paid_in === 'local' ? trip.currency || '?' : 'RM'}
+                          </button>
+                        )}
+                        {isTravel && item.paid_in === 'local' ? (
+                          <MoneyInput
+                            min="0"
+                            className="field num w-28 shrink-0"
+                            aria-label={`${item.item_name || `Item ${idx + 1}`} cost in ${trip.currency || 'the local currency'}`}
+                            value={item.foreign_amount}
+                            placeholder="0"
+                            onChange={(e) =>
+                              setItems(
+                                items.map((it, i) =>
+                                  i === idx
+                                    ? { ...it, foreign_amount: e.target.value, estimated_cost: String(lineRinggit(e.target.value, fxRate, trip.buffer)), edited: true }
+                                    : it
+                                )
+                              )
+                            }
+                          />
+                        ) : (
+                          <MoneyInput
+                            min="0"
+                            className="field num w-28 shrink-0"
+                            aria-label={`${item.item_name || `Item ${idx + 1}`} cost in RM`}
+                            value={item.estimated_cost}
+                            placeholder="0"
+                            onChange={(e) => setItems(items.map((it, i) => (i === idx ? { ...it, estimated_cost: e.target.value, edited: true } : it)))}
+                          />
+                        )}
                         <button
                           type="button"
                           onClick={() => setItems(items.filter((_, i) => i !== idx))}
@@ -610,6 +727,9 @@ function NewGoalModal({ config, goal = null, initialType = null, onClose, onSave
                           <X className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
+                      {isTravel && item.paid_in === 'local' && parseFloat(item.foreign_amount) > 0 && (
+                        <p className="t-note num mt-0.5 ml-1">= {fmtRM(item.estimated_cost)} with the {trip.buffer || 0}% buffer</p>
+                      )}
                       {item.source && <p className="t-note mt-0.5 ml-1 break-words">{item.source}</p>}
                     </li>
                   ))}
@@ -874,7 +994,14 @@ function GoalCard({ goal, vehicles, lead, onChanged, onEdit }) {
                     {goal.cost_items.map((i) => (
                       <li key={i.item_name} className="flex justify-between gap-3">
                         <span className="min-w-0 break-words">{i.item_name}</span>
-                        <span className="num shrink-0">{fmtRM0(i.estimated_cost)}</span>
+                        <span className="num shrink-0 text-right">
+                          {i.currency && i.currency !== 'MYR' && i.foreign_amount !== null && (
+                            <span className="t-note">
+                              {i.currency} {Number(i.foreign_amount).toLocaleString('en-MY', { maximumFractionDigits: 0 })} ={' '}
+                            </span>
+                          )}
+                          {fmtRM0(i.estimated_cost)}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -1218,7 +1345,7 @@ export default function GoalsPlannerPage() {
                 <h2 id="goals-title" className="t-section">
                   Your goals
                 </h2>
-                <p className="t-note">Kahwin, children, Haji, house and car, planned against your real spending</p>
+                <p className="t-note">Kahwin, travel, Haji, house and car, planned against your real spending</p>
               </div>
             </div>
 
@@ -1247,7 +1374,7 @@ export default function GoalsPlannerPage() {
           {!hasGoals && (
             <Card icon={Target} tone="orange" title="Start here" note="Pick what you are saving for. You will see what to put aside each month." className="xl:col-span-8">
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-1">
-                {Object.entries(GOAL_META).map(([key, meta]) => (
+                {NEW_GOAL_TYPES.map((key) => [key, GOAL_META[key]]).map(([key, meta]) => (
                   <li key={key}>
                     <button
                       type="button"
@@ -1272,7 +1399,7 @@ export default function GoalsPlannerPage() {
             icon={Users}
             tone="green"
             title="Income group"
-            note="Used for Haji and child-cost templates"
+            note="Used for the Haji cost template"
             className={sideBySide ? 'xl:col-span-4' : 'xl:col-span-12'}
           >
             <select

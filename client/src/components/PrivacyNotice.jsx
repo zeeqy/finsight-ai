@@ -19,6 +19,10 @@ export const PRIVACY_POINTS = [
     text: 'When you ask the advisor a question, your question and a summary of your figures (such as spending, goals, debts and your latest checks) are sent to the AI provider shown in the chat, Google Gemini or OpenAI, to write the reply. Your name and email are not sent. The provider’s own terms apply to what it receives.',
   },
   {
+    title: 'Location and this device',
+    text: 'Your location is read only if you press Use my location in your profile, and only to suggest your state; it is worked out in your browser and never sent or kept. Only the state you save is stored. If you choose, this browser remembers your email, last page and month for the next sign-in; Forget this device clears it.',
+  },
+  {
     title: 'Your password',
     text: 'Stored only as a one-way hash, so nobody can read it back.',
   },

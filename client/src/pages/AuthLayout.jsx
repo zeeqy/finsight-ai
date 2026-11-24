@@ -5,6 +5,7 @@ import Logo from '../components/ui/Logo';
 import { ThemeToggle } from '../components/ThemeSwitch';
 import { MODULES } from '../lib/modules';
 import { EASE } from '../lib/motion';
+import { SITE } from '../lib/site';
 
 /** Sign-in and register share this screen: what the app does on yellow, the form on white. */
 export default function AuthLayout({ headline, lead, children }) {
@@ -62,7 +63,17 @@ export default function AuthLayout({ headline, lead, children }) {
             {children}
           </div>
         </div>
-        <p className="px-5 sm:px-8 pb-4 t-note text-center">FinSight AI – An AI-Powered Personalised Financial Management Web Application</p>
+        <p className="px-5 sm:px-8 pb-4 t-note text-center">
+          FinSight AI – An AI-Powered Personalised Financial Management Web Application
+          {SITE.contactEmail && (
+            <span className="block mt-1">
+              Trouble signing in or a question?{' '}
+              <a href={`mailto:${SITE.contactEmail}`} className="link break-all">
+                {SITE.contactEmail}
+              </a>
+            </span>
+          )}
+        </p>
       </div>
     </div>
   );

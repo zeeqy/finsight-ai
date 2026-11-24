@@ -1,8 +1,8 @@
 {
   "summary": {
-    "run_at": "2026-11-06T08:14:26.414Z",
-    "total": 144,
-    "pass": 144,
+    "run_at": "2026-11-24T06:22:38.854Z",
+    "total": 147,
+    "pass": 147,
     "fail": 0,
     "blocked": 0
   },
@@ -763,7 +763,7 @@
       "title": "Kahwin beyond the surplus",
       "input": "Needs RM 1,500/mo for 24 months, surplus RM 800",
       "expected": "Not Feasible + date 45 months away",
-      "actual": "RM 1,500, Not Feasible, adjusted to 2030-08-06",
+      "actual": "RM 1,500, Not Feasible, adjusted to 2030-08-24",
       "status": "PASS",
       "detail": null
     },
@@ -913,7 +913,7 @@
       "title": "Compare savings options",
       "input": "RM 50,000 over 60 months",
       "expected": "All 5 options; higher rate needs less per month; gold uses the forecast",
-      "actual": "Piggybank RM 833.33; gold at cautious 3.58%",
+      "actual": "Piggybank RM 833.33; gold at cautious 3.53%",
       "status": "PASS",
       "detail": null
     },
@@ -1153,7 +1153,7 @@
       "title": "Zakat",
       "input": "Savings RM 60,000, income RM 30,000, official nisab RM 42,047",
       "expected": "Savings RM 1,500, income RM 0 (below nisab)",
-      "actual": "RM 1,500 on savings, RM 0 on income; gold nisab RM 48029.25",
+      "actual": "RM 1,500 on savings, RM 0 on income; gold nisab RM 42543.35",
       "status": "PASS",
       "detail": null
     },
@@ -1298,6 +1298,26 @@
       "detail": null
     },
     {
+      "id": "M4-21",
+      "module": "M4 Life Goals",
+      "title": "Travel goal in a foreign currency",
+      "input": "New-goal types; trip to Turkey: flights RM 2,000 + TRY 10,000 at RM 0.12 (entered rate), 5% buffer; a listed currency at the BNM rate",
+      "expected": "Travel offered, Children not; target RM 3,260 worked out on the server; listed currency uses the BNM selling rate",
+      "actual": "Target RM 3,260 (TRY at the entered rate); THB 10,000 = RM 1273.2 at BNM 0.121257 + 5% (2026-11-24); a currency with no rate 422",
+      "status": "PASS",
+      "detail": null
+    },
+    {
+      "id": "M4-22",
+      "module": "M4 Life Goals",
+      "title": "State and zakat office",
+      "input": "Profile state Selangor, then a made-up state",
+      "expected": "Zakat result names Lembaga Zakat Selangor with its link; unknown state 422",
+      "actual": "Lembaga Zakat Selangor (LZS); gold price source bnm_kijang_emas",
+      "status": "PASS",
+      "detail": null
+    },
+    {
       "id": "M5-12",
       "module": "M5 Insurance",
       "title": "Add quotes",
@@ -1368,6 +1388,16 @@
       "detail": null
     },
     {
+      "id": "SEC-13",
+      "module": "Authentication & security",
+      "title": "Site-wide advisor limit",
+      "input": "Whole-site limit 1 question per 24 hours (more already asked today); a new user asks",
+      "expected": "200, answered by the offline rules (no LLM call), site_limited true and the reply says why",
+      "actual": "Offline answer with the site-limit note",
+      "status": "PASS",
+      "detail": null
+    },
+    {
       "id": "SEC-10",
       "module": "Authentication & security",
       "title": "Sign-ins end after a password change or account deletion",
@@ -1433,7 +1463,7 @@
       "title": "Gold forecast shape",
       "input": "GET /forecast/gold?months=12",
       "expected": "Cautious < expected < optimistic; 80% band contains the median",
-      "actual": "-4.44% / 10.34% / 27.4%",
+      "actual": "-4.25% / 11.13% / 28.99%",
       "status": "PASS",
       "detail": null
     },

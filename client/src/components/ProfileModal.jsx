@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { KeyRound, Loader2, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Field, MoneyInput, Notice } from './ui/Controls';
 import { Modal } from './ui/Modal';
 import HouseholdField from './HouseholdField';
 import { COMMITMENTS_CHANGED } from './CommitmentsModal';
+import { locateState } from '../lib/stateFromLocation';
 
 const GROUPS = [
   { value: '', label: 'Not set' },
@@ -80,6 +81,27 @@ export default function ProfileModal({ onClose }) {
   const [form, setForm] = useState(null);
   const [email, setEmail] = useState('');
   const [households, setHouseholds] = useState({});
+  const [states, setStates] = useState([]);
+  const [locating, setLocating] = useState(null); // null | 'busy' | { tone, text }
+
+  const findMyState = async () => {
+    setLocating('busy');
+    const r = await locateState();
+    if (r.state) {
+      setForm((f) => ({ ...f, state: r.state }));
+      const label = states.find((x) => x.key === r.state)?.label || r.state;
+      setLocating({ tone: 'ok', text: `Looks like ${label}. Check it, then save. Your location stayed on this device.` });
+    } else {
+      const why = {
+        denied: 'Location is blocked for this site. Allow it in the browser, or pick your state from the list.',
+        outside: 'Your location is outside Malaysia. Pick your state from the list.',
+        far: 'Could not tell which state you are in. Pick it from the list.',
+        unsupported: 'This browser cannot share a location. Pick your state from the list.',
+        unavailable: 'Your location could not be found just now. Pick your state from the list.',
+      };
+      setLocating({ tone: 'warn', text: why[r.reason] || why.unavailable });
+    }
+  };
   const [status, setStatus] = useState(null);
 
   useEffect(() => {
@@ -93,12 +115,14 @@ export default function ProfileModal({ onClose }) {
         const u = json.user;
         setEmail(u.email);
         setHouseholds(json.households || {});
+        setStates(json.states || []);
         setForm({
           full_name: u.full_name || '',
           monthly_income: u.monthly_income ? String(u.monthly_income) : '',
           age: u.age ? String(u.age) : '',
           income_group: u.income_group || '',
           household_type: u.household_type || '',
+          state: u.state || '',
         });
       } catch (err) {
         if (live) setStatus({ tone: 'danger', text: err.message || 'Could not load your profile.' });
@@ -161,6 +185,29 @@ export default function ProfileModal({ onClose }) {
               </select>
             </Field>
             <HouseholdField households={households} value={form.household_type} onChange={set('household_type')} />
+            <Field label="State (optional)" hint="Shows your state's zakat office on the Goals page.">
+              <select value={form.state} onChange={set('state')}>
+                <option value="">Not set</option>
+                {states.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <div className="-mt-2">
+              <button type="button" onClick={findMyState} disabled={locating === 'busy'} className="btn btn-quiet btn-sm">
+                <MapPin className="w-4 h-4" aria-hidden="true" />
+                {locating === 'busy' ? 'Finding your state...' : 'Use my location'}
+              </button>
+              {locating && locating !== 'busy' ? (
+                <p className={`t-note mt-1 ${locating.tone === 'ok' ? 'text-ok' : 'text-warn'}`} role="status">
+                  {locating.text}
+                </p>
+              ) : (
+                <p className="t-note mt-1">Your browser asks first. The state is worked out on this device; your location is not sent or kept.</p>
+              )}
+            </div>
             <p className="t-note">
               Signed in as {email}. Your email is how you sign in, so it cannot be changed here.
             </p>

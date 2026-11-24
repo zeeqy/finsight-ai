@@ -18,7 +18,7 @@ router.use(authenticateToken);
 const ENV_PATH = path.join(__dirname, '..', '..', '.env');
 
 const rmFmt = (n) => `RM ${Number(n || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const GOAL_WORDS = ['goal', 'haji', 'kahwin', 'wedding', 'nikah', 'hantaran', 'rumah', 'house', 'kereta', 'anak', 'children', 'plan'];
+const GOAL_WORDS = ['goal', 'haji', 'kahwin', 'wedding', 'nikah', 'hantaran', 'rumah', 'house', 'kereta', 'anak', 'children', 'travel', 'trip', 'holiday', 'cuti', 'umrah', 'plan'];
 
 /** Active life goals (Module 4) as prompt lines; empty string when there are none. */
 function formatGoalsForPrompt(goals) {
@@ -187,7 +187,7 @@ I am actively connected to your database records. I can analyze your statement t
   // 2b. Life goals (Module 4) progress
   if (!msg.includes('afford') && GOAL_WORDS.some((w) => msg.includes(w))) {
     if (!goals || !goals.goals.length) {
-      return `You don't have any active life goals yet. Open the **Life Goals Planner** to plan for Kahwin, children, Haji, a house or a car. I'll then track them with you here.`;
+      return `You don't have any active life goals yet. Open the **Life Goals Planner** to plan for Kahwin, travel, Haji, a house or a car. I'll then track them with you here.`;
     }
     let reply = `### 🎯 Your Life Goals\n\n`;
     goals.goals.forEach((g) => {
@@ -735,9 +735,9 @@ router.get('/history', async (req, res) => {
 const HISTORY_TURNS = 6; // earlier messages sent with each question
 
 // Questions each user may ask in any 24 hours, so one account cannot use up the LLM quota for
-// everyone (ADVISOR_DAILY_LIMIT; default 30 in production, 0 = no limit in development and tests).
+// everyone (ADVISOR_DAILY_LIMIT; default 20 in production, 0 = no limit in development and tests).
 const envDailyLimit = parseInt(process.env.ADVISOR_DAILY_LIMIT, 10);
-const ADVISOR_DAILY_LIMIT = Number.isInteger(envDailyLimit) ? envDailyLimit : process.env.NODE_ENV === 'production' ? 30 : 0;
+const ADVISOR_DAILY_LIMIT = Number.isInteger(envDailyLimit) ? envDailyLimit : process.env.NODE_ENV === 'production' ? 20 : 0;
 
 /** null when the user may ask; otherwise the reply to send (429). MySQL only: the JSON store has no limit. */
 async function dailyLimitReply(userId) {
@@ -757,6 +757,25 @@ async function dailyLimitReply(userId) {
     message: `You have asked ${ADVISOR_DAILY_LIMIT} questions in the last 24 hours, the most FinSight allows so the advisor stays free for everyone. You can ask again in ${wait}. Every other page still works.`,
   };
 }
+// Questions the whole site may send to the LLM in any 24 hours (ADVISOR_GLOBAL_DAILY_LIMIT; default
+// 300 in production, 0 = none). One question can mean two LLM calls (the figure check may ask again). The per-user limit alone does not stop many new accounts from using up
+// the API key's quota or budget; past this the advisor answers from the offline rules and says so.
+const envGlobalLimit = parseInt(process.env.ADVISOR_GLOBAL_DAILY_LIMIT, 10);
+const ADVISOR_GLOBAL_DAILY_LIMIT = Number.isInteger(envGlobalLimit)
+  ? envGlobalLimit
+  : process.env.NODE_ENV === 'production'
+    ? 300
+    : 0;
+const SITE_LIMIT_NOTE =
+  "*The AI advisor has answered as many questions as FinSight allows today for the whole site, so this answer comes from FinSight's offline rules (no AI). The AI advisor is back within 24 hours.*\n\n";
+
+/** True when the site-wide limit is used up. Counted after the new question is saved. */
+async function siteLimitReached() {
+  if (!ADVISOR_GLOBAL_DAILY_LIMIT || db.isUsingFallback()) return false;
+  const [[row]] = await db.query("SELECT COUNT(*) AS asked FROM chat_messages WHERE role = 'user' AND sent_at >= NOW() - INTERVAL 1 DAY");
+  return Number(row.asked) > ADVISOR_GLOBAL_DAILY_LIMIT;
+}
+
 const ADVISOR_MODES = ['baseline', 'computed', 'validated'];
 
 const summariseCheck = (check) => ({
@@ -837,7 +856,9 @@ router.post('/chat', async (req, res) => {
 
     let aiReply = '';
     let providerUsed = 'local';
+    const siteLimited = await siteLimitReached();
     const askLlm = async (text) => {
+      if (siteLimited) return '';
       // 4. Google Gemini first, then OpenAI
       if (process.env.GEMINI_API_KEY) {
         try {
@@ -895,7 +916,7 @@ router.post('/chat', async (req, res) => {
 
     // 6. FinSight Pro Local Advisor fallback
     if (!aiReply) {
-      aiReply = generateContextualAdvice(message, financialContext);
+      aiReply = (siteLimited ? SITE_LIMIT_NOTE : '') + generateContextualAdvice(message, financialContext);
       providerUsed = 'local';
     }
 
@@ -909,6 +930,7 @@ router.post('/chat', async (req, res) => {
       success: true,
       reply: aiReply,
       provider: providerUsed,
+      site_limited: siteLimited,
       mode,
       validation,
       messageId: assistantMsgResult.insertId,

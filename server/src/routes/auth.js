@@ -15,6 +15,7 @@ const { REFERENCE_BUDGETS } = require('../data/referenceBudgets');
 const router = express.Router();
 const { signToken } = authenticateToken;
 const { passwordProblem } = require('../services/passwordPolicy'); // 8+ characters, not a common password (RegisterPage.jsx shows the same rule)
+const { ZAKAT_BODIES, STATES } = require('../data/zakatBodies');
 const MIN_AGE = 18; // FinSight is for adults (the sign-up box confirms it)
 
 // POST /api/auth/register
@@ -186,14 +187,14 @@ router.get('/me', authenticateToken, async (req, res) => {
     }
 
     // The household budgets come along so the profile dialog can list them with their amounts
-    return res.json({ success: true, user: publicUser(users[0]), households: REFERENCE_BUDGETS });
+    return res.json({ success: true, user: publicUser(users[0]), households: REFERENCE_BUDGETS, states: STATES });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to fetch user profile.' });
   }
 });
 
 const INCOME_GROUPS = ['B40', 'M40', 'T20'];
-const PROFILE_COLUMNS = 'id, full_name, email, monthly_income, age, income_group, household_type, created_at';
+const PROFILE_COLUMNS = 'id, full_name, email, monthly_income, age, income_group, household_type, state, created_at';
 const MAX_INCOME = 1000000;
 
 /** Checks the editable profile fields; returns [sets, values] for the UPDATE or throws RangeError. */
@@ -231,12 +232,19 @@ function profileUpdates(body) {
     sets.push('household_type = ?');
     values.push(household);
   }
+  if ('state' in body) {
+    // Optional: used only to name the user's state zakat body. No location is read from the device.
+    const state = body.state || null;
+    if (state !== null && !ZAKAT_BODIES[state]) throw new RangeError('Choose one of the listed states.');
+    sets.push('state = ?');
+    values.push(state);
+  }
   return [sets, values];
 }
 
 const publicUser = (u) => ({ ...u, monthly_income: parseFloat(u.monthly_income) || 0 });
 
-// PATCH /api/auth/me {full_name?, monthly_income?, age?, income_group?, household_type?} - edit the profile
+// PATCH /api/auth/me {full_name?, monthly_income?, age?, income_group?, household_type?, state?} - edit the profile
 router.patch('/me', authenticateToken, requireMysql, async (req, res) => {
   try {
     const [sets, values] = profileUpdates(req.body || {});

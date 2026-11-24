@@ -74,7 +74,7 @@ function fallbackAllowed() {
   return process.env.NODE_ENV !== 'production';
 }
 
-async function initDatabase() {
+async function initDatabase({ retrying = false } = {}) {
   const host = process.env.DB_HOST || '127.0.0.1';
   const port = parseInt(process.env.DB_PORT, 10) || 3306;
   const user = process.env.DB_USER || 'root';
@@ -205,7 +205,7 @@ async function initDatabase() {
       CREATE TABLE IF NOT EXISTS life_goals (
         id INT AUTO_INCREMENT PRIMARY KEY,
         user_id INT NOT NULL,
-        goal_type ENUM('kahwin', 'children', 'haji', 'house', 'car', 'custom') NOT NULL,
+        goal_type ENUM('kahwin', 'children', 'travel', 'haji', 'house', 'car', 'custom') NOT NULL,
         title VARCHAR(150) NOT NULL,
         target_amount DECIMAL(12, 2) NOT NULL,
         current_saved DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
@@ -219,6 +219,8 @@ async function initDatabase() {
         loan_tenure_months INT DEFAULT NULL,
         est_monthly_instalment DECIMAL(10, 2) DEFAULT NULL,
         projected_dsr FLOAT DEFAULT NULL,
+        trip_currency CHAR(3) DEFAULT NULL,
+        fx_buffer_pct FLOAT DEFAULT NULL,
         status ENUM('active', 'completed', 'paused') NOT NULL DEFAULT 'active',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_goal_user (user_id)
@@ -229,6 +231,9 @@ async function initDatabase() {
         goal_id INT NOT NULL,
         item_name VARCHAR(150) NOT NULL,
         estimated_cost DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+        currency CHAR(3) DEFAULT NULL,
+        foreign_amount DECIMAL(14, 2) DEFAULT NULL,
+        fx_rate DECIMAL(14, 6) DEFAULT NULL,
         CONSTRAINT fk_costitems_goal FOREIGN KEY (goal_id) REFERENCES life_goals (id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -369,6 +374,24 @@ async function initDatabase() {
       }
     }
 
+    // Travel goals (Nov 24): new goal type, the trip's currency and buffer, and each cost line's
+    // foreign amount and the rate it was converted at. Children stays in the ENUM for goals already saved.
+    await pool.query("ALTER TABLE life_goals MODIFY goal_type ENUM('kahwin','children','travel','haji','house','car','custom') NOT NULL");
+    for (const [table, col] of [
+      ['life_goals', 'trip_currency CHAR(3) NULL'],
+      ['life_goals', 'fx_buffer_pct FLOAT NULL'],
+      ['goal_cost_items', 'currency CHAR(3) NULL'],
+      ['goal_cost_items', 'foreign_amount DECIMAL(14, 2) NULL'],
+      ['goal_cost_items', 'fx_rate DECIMAL(14, 6) NULL'],
+      ['users', 'state VARCHAR(30) NULL'], // Malaysian state, for the zakat body (optional, no GPS)
+    ]) {
+      try {
+        await pool.query(`ALTER TABLE ${table} ADD COLUMN ${col}`);
+      } catch (err) {
+        if (err.code !== 'ER_DUP_FIELDNAME') throw err;
+      }
+    }
+
     // savings_entries.balance_before (added after the table, for databases that already have it)
     try {
       await pool.query('ALTER TABLE savings_entries ADD COLUMN balance_before DECIMAL(12, 2) DEFAULT NULL AFTER amount');
@@ -403,16 +426,53 @@ async function initDatabase() {
       );
     }
 
+    const wasFallback = isUsingFallback;
     isUsingFallback = false;
     console.log(`[FinSight AI DB] ✅ Successfully connected to MySQL (${host}:${port}/${database}). All tables verified.`);
+    if (wasFallback) {
+      console.log('[FinSight AI DB] Switched from the local JSON store to MySQL. Anything saved while MySQL was off stays in data_store.json; sign in again.');
+    }
   } catch (error) {
+    if (retrying) {
+      // A background retry while on the JSON store: stay quiet and drop the half-made pool
+      if (pool) pool.end().catch(() => {});
+      pool = null;
+      throw error;
+    }
     console.warn(`[FinSight AI DB] ⚠️ Could not connect to MySQL (${host}:${port}): ${error.message}`);
     // In production the JSON file must never hold real users' data: fail, so the caller retries or stops
     if (!fallbackAllowed()) throw error;
     console.log('[FinSight AI DB] 🚀 Activating local JSON persistence fallback. (Start XAMPP MySQL anytime to use MySQL)');
     isUsingFallback = true;
     loadFallbackData();
+    scheduleMysqlRetry();
   }
+}
+
+/**
+ * While on the JSON store, keep checking for MySQL and switch to it once it is up, so starting XAMPP
+ * after the API no longer needs an API restart. Every DB_RETRY_SECONDS (default 10; 0 = off).
+ */
+let retryTimer = null;
+function scheduleMysqlRetry() {
+  const seconds = process.env.DB_RETRY_SECONDS === undefined ? 10 : parseFloat(process.env.DB_RETRY_SECONDS);
+  if (retryTimer || !(seconds > 0)) return;
+  console.log(`[FinSight AI DB] Will check for MySQL every ${seconds} s and switch to it when it starts.`);
+  let busy = false;
+  retryTimer = setInterval(async () => {
+    if (busy || !isUsingFallback) return;
+    busy = true;
+    try {
+      await initDatabase({ retrying: true });
+      clearInterval(retryTimer);
+      retryTimer = null;
+    } catch {
+      // still down; try again next time
+    } finally {
+      busy = false;
+    }
+  }, seconds * 1000);
+  retryTimer.unref(); // never keeps a script or test process alive on its own
 }
 
 /**

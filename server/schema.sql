@@ -203,3 +203,9 @@ CREATE TABLE IF NOT EXISTS `recurring_overrides` (
   UNIQUE KEY `uq_recurring_user_key` (`user_id`, `merchant_key`),
   CONSTRAINT `fk_recurring_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Nov 24: Travel goals and state (also added on startup by db.js)
+ALTER TABLE life_goals MODIFY goal_type ENUM('kahwin','children','travel','haji','house','car','custom') NOT NULL;
+ALTER TABLE life_goals ADD COLUMN trip_currency CHAR(3) NULL, ADD COLUMN fx_buffer_pct FLOAT NULL;
+ALTER TABLE goal_cost_items ADD COLUMN currency CHAR(3) NULL, ADD COLUMN foreign_amount DECIMAL(14, 2) NULL, ADD COLUMN fx_rate DECIMAL(14, 6) NULL;
+ALTER TABLE users ADD COLUMN state VARCHAR(30) NULL;
