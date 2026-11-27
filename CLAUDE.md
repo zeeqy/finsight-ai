@@ -17,7 +17,7 @@
 - **Programme:** Bachelor of Computer Science (Hons.) — Net-Centric Computing (CDCS251)
 - **Supervisor:** Assoc. Prof. Ts Dr Nor Shahniza Binti Kamal Bashah
 - **Submission:** January 2027
-- **Career aim:** Internship at Etiqa / Maybank — project deliberately targets banking + insurance use cases
+- **Focus:** banking and insurance use cases
 - **Dev environment:** Windows, XAMPP MySQL, VS Code / Antigravity / Claude Code
 
 ---
