@@ -6,18 +6,18 @@ const { allocateSurplus, monthsToReachShared } = require('../src/services/goalPl
 const txn = (date, amount, category, description = 'SHOP') => ({ date, amount, category, description });
 
 test('own name tokens skip bin/binti and common name parts', () => {
-  assert.deepEqual(ownNameTokens('Muhammad Haziq Danish Bin Haidil Amir'), ['haziq', 'danish']);
+  assert.deepEqual(ownNameTokens('Muhammad Faris Iskandar Bin Rahman Hakim'), ['faris', 'iskandar']);
   assert.deepEqual(ownNameTokens('Siti Aisyah binti Ahmad'), ['aisyah']);
   // Names shorter than 4 letters are too likely to match other text
   assert.deepEqual(ownNameTokens('Tan Wei Ming'), ['ming']);
 });
 
 test('transfers to savings providers or to your own name are not spending', () => {
-  const tokens = ownNameTokens('Muhammad Haziq Danish Bin Haidil Amir');
+  const tokens = ownNameTokens('Muhammad Faris Iskandar Bin Rahman Hakim');
   assert.equal(isOwnSavingsMove(txn('2026-09-02', 200, 'Others', 'IBG TABUNG HAJI'), tokens), true);
-  assert.equal(isOwnSavingsMove(txn('2026-09-02', 300, 'Personal Transfer', 'DUITNOW TO HAZIQ DANISH'), tokens), true);
+  assert.equal(isOwnSavingsMove(txn('2026-09-02', 300, 'Personal Transfer', 'DUITNOW TO FARIS ISKANDAR'), tokens), true);
   // A sibling sharing the father's name is still a transfer to someone else
-  assert.equal(isOwnSavingsMove(txn('2026-09-02', 50, 'Personal Transfer', 'DUITNOW TO AINA BINTI HAIDIL AMIR'), tokens), false);
+  assert.equal(isOwnSavingsMove(txn('2026-09-02', 50, 'Personal Transfer', 'DUITNOW TO SARAH BINTI RAHMAN HAKIM'), tokens), false);
   assert.equal(isOwnSavingsMove(txn('2026-09-02', 5000, 'Income', 'SALARY ASB'), tokens), false);
 });
 
