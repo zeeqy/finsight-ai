@@ -1,0 +1,52 @@
+Malaysian labelled rows: 4344 from 644 merchants/payees
+category
+Food & Dining        600
+Personal Transfer    600
+Shopping             504
+Transport            444
+Entertainment        444
+Groceries            360
+Others               360
+Healthcare           348
+Education            348
+Utilities            336
+
+US public rows used: 3000 (debits only, 300 max per FinSight category)
+
+Test sets: {'unseen_merchants': 43, 'real_statement': 43, 'sample_statements': 23}
+CV rf_my_only: {'accuracy': 0.5336, 'macro_f1': 0.548}
+CV rf_my_plus_us: {'accuracy': 0.584, 'macro_f1': 0.5901}
+CV logreg_my_plus_us: {'accuracy': 0.6515, 'macro_f1': 0.6534}
+CV rules: {'accuracy': 0.4477, 'macro_f1': 0.502}
+
+Chosen Random Forest variant: rf_my_plus_us; decision rule from CV: {'strategy': 'ml_first_guess', 'threshold': 0.6} -> {'strategy': 'ml_first_guess', 'threshold': 0.6, 'accuracy': 0.6826, 'macro_f1': 0.6796}
+
+real_statement (n=43): rules acc 0.8605, model acc 0.7209, hybrid acc 0.907
+
+sample_statements (n=23): rules acc 0.9565, model acc 0.8696, hybrid acc 0.9565
+
+unseen_merchants (n=43): rules acc 0.3488, model acc 0.6047, hybrid acc 0.6512
+
+all (n=109): rules acc 0.6789, model acc 0.7064, hybrid acc 0.8165
+
+Hybrid mistakes on public test sets:
+              set                          description      category  rules             model  model_conf            hybrid
+sample_statements  IPHONE 16 PRO DOWNPAYMENT (ANOMALY)      Shopping Others            Others       0.417            Others
+ unseen_merchants      SATE KAJANG HJ SAMURI KAJANG MY Food & Dining Others          Shopping       0.340          Shopping
+ unseen_merchants FUEL STATION SENDAYAN SEREMBAN NS MY     Transport Others     Entertainment       0.257     Entertainment
+ unseen_merchants     BAS RAPID PENANG PULAU PINANG MY     Transport Others          Shopping       0.270          Shopping
+ unseen_merchants  TAYAR & SERVIS KERETA AH HOCK KLANG     Transport Others          Shopping       0.173          Shopping
+ unseen_merchants     KEDAI RUNCIT AH SENG SG BULOH MY     Groceries Others          Shopping       0.360          Shopping
+ unseen_merchants         BORONG BARANGAN BASAH KAJANG     Groceries Others Personal Transfer       0.213 Personal Transfer
+ unseen_merchants    NAELOFAR HIJAB BOUTIQUE SHAH ALAM      Shopping Others     Entertainment       0.260     Entertainment
+ unseen_merchants          BUKU FIXI KEDAI BUKU ONLINE      Shopping Others     Entertainment       0.370     Entertainment
+ unseen_merchants            LEMBAGA AIR PERAK BIL AIR     Utilities Others            Others       0.293            Others
+ unseen_merchants      ALLO TECHNOLOGY FIBRE BROADBAND     Utilities Others        Healthcare       0.260        Healthcare
+ unseen_merchants                ONEXOX PREPAID RELOAD     Utilities Others         Transport       0.457         Transport
+ unseen_merchants                TIKTOK COINS RECHARGE Entertainment Others          Shopping       0.333          Shopping
+ unseen_merchants        FUNTASY HOUSE TRAMPOLINE PARK Entertainment Others     Food & Dining       0.517     Food & Dining
+ unseen_merchants            PADEL CLUB BOOKING SUBANG Entertainment Others     Food & Dining       0.413     Food & Dining
+ unseen_merchants                AKADEMI AL-QURAN AMAN     Education Others            Others       0.203            Others
+
+saved C:\Users\zeeq1\Downloads\Downloads\For New Lappy\uni stuff 2\Part 5\CSP600\My Final Year Project\Finsight AI Builds\ml-service\notebooks\outputs\category_rf_evaluation.png
+saved C:\Users\zeeq1\AppData\Local\Temp\claude\97ed0a579a603786\ac18ef84-0e47-418d-a30f-d41c2006a840\scratchpad\models_final\rf\category_model.pkl (Random Forest)

@@ -1,0 +1,194 @@
+{
+  "tool": "Lighthouse 12.8.2",
+  "base": "http://localhost:5070",
+  "runs_each": 3,
+  "date": "2026-11-30T03:06:24.968Z",
+  "login": {
+    "mobile": {
+      "median": {
+        "performance": 77,
+        "accessibility": 100,
+        "best_practices": 100,
+        "lcp_ms": 4306.758749999999,
+        "fcp_ms": 3614.965625,
+        "si_ms": 3614.965625,
+        "tbt_ms": 18,
+        "cls": 0.009183201285770017,
+        "failed_a11y": [],
+        "failed_bp": []
+      },
+      "runs": [
+        {
+          "performance": 77,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 4304.32295,
+          "fcp_ms": 3612.2691250000003,
+          "si_ms": 3612.2691250000003,
+          "tbt_ms": 21,
+          "cls": 0.009183201285770017,
+          "failed_a11y": [],
+          "failed_bp": []
+        },
+        {
+          "performance": 77,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 4306.758749999999,
+          "fcp_ms": 3614.965625,
+          "si_ms": 3614.965625,
+          "tbt_ms": 18,
+          "cls": 0.009183201285770017,
+          "failed_a11y": [],
+          "failed_bp": []
+        },
+        {
+          "performance": 77,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 4302.88295,
+          "fcp_ms": 3613.569125,
+          "si_ms": 3613.569125,
+          "tbt_ms": 22.5,
+          "cls": 0.009183201285770017,
+          "failed_a11y": [],
+          "failed_bp": []
+        }
+      ]
+    },
+    "desktop": {
+      "median": {
+        "performance": 99,
+        "accessibility": 100,
+        "best_practices": 100,
+        "lcp_ms": 857.557,
+        "fcp_ms": 711.7975,
+        "si_ms": 733.5349111531718,
+        "tbt_ms": 0,
+        "cls": 0.002645912055164281,
+        "failed_a11y": [],
+        "failed_bp": []
+      },
+      "runs": [
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 857.557,
+          "fcp_ms": 711.7975,
+          "si_ms": 733.5349111531718,
+          "tbt_ms": 0,
+          "cls": 0.002645912055164281,
+          "failed_a11y": [],
+          "failed_bp": []
+        },
+        {
+          "performance": 0,
+          "accessibility": 100,
+          "best_practices": 0,
+          "lcp_ms": null,
+          "fcp_ms": null,
+          "si_ms": null,
+          "tbt_ms": null,
+          "cls": null,
+          "failed_a11y": [],
+          "failed_bp": []
+        },
+        {
+          "performance": 99,
+          "accessibility": 100,
+          "best_practices": 100,
+          "lcp_ms": 863.3063999999999,
+          "fcp_ms": 715.922,
+          "si_ms": 715.922,
+          "tbt_ms": 0,
+          "cls": 0.002645912055164281,
+          "failed_a11y": [],
+          "failed_bp": []
+        }
+      ]
+    }
+  },
+  "home": {
+    "mobile": {
+      "median": {
+        "performance": 69,
+        "tbt_ms": 592.9629999999997,
+        "cls": 0.09539915540714629,
+        "accessibility": 100,
+        "best_practices": 100,
+        "failed_a11y": [],
+        "failed_bp": []
+      },
+      "runs": [
+        {
+          "performance": 67,
+          "tbt_ms": 629.9260000000002,
+          "cls": 0.09539915540714629,
+          "accessibility": 100,
+          "best_practices": 100,
+          "failed_a11y": [],
+          "failed_bp": []
+        },
+        {
+          "performance": 69,
+          "tbt_ms": 592.9629999999997,
+          "cls": 0.09539915540714629,
+          "accessibility": 100,
+          "best_practices": 100,
+          "failed_a11y": [],
+          "failed_bp": []
+        },
+        {
+          "performance": 69,
+          "tbt_ms": 580.4069999999999,
+          "cls": 0.09539915540714629,
+          "accessibility": 100,
+          "best_practices": 100,
+          "failed_a11y": [],
+          "failed_bp": []
+        }
+      ]
+    },
+    "desktop": {
+      "median": {
+        "performance": 50,
+        "tbt_ms": 881.5110000000001,
+        "cls": 0.0014028010256209283,
+        "accessibility": 100,
+        "best_practices": 100,
+        "failed_a11y": [],
+        "failed_bp": []
+      },
+      "runs": [
+        {
+          "performance": 48,
+          "tbt_ms": 1048.4920000000002,
+          "cls": 0.001327376642904879,
+          "accessibility": 100,
+          "best_practices": 100,
+          "failed_a11y": [],
+          "failed_bp": []
+        },
+        {
+          "performance": 50,
+          "tbt_ms": 881.5110000000001,
+          "cls": 0.0014028010256209283,
+          "accessibility": 100,
+          "best_practices": 100,
+          "failed_a11y": [],
+          "failed_bp": []
+        },
+        {
+          "performance": 72,
+          "tbt_ms": 350.6260000000002,
+          "cls": 0.001327376642904879,
+          "accessibility": 100,
+          "best_practices": 100,
+          "failed_a11y": [],
+          "failed_bp": []
+        }
+      ]
+    }
+  }
+}

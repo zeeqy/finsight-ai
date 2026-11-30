@@ -1,0 +1,50 @@
+
+-- A. Response time --
+GET /api/health                              p50      2.6  p95      3.9  fail 0
+POST /api/auth/login (bcrypt)                p50    122.3  p95    132.5  fail 0
+GET summary (one month)                      p50      4.9  p95      6.8  fail 0
+GET list (one month)                         p50      3.8  p95      5.1  fail 0
+GET list (all 500 rows)                      p50      7.2  p95     12.7  fail 0
+GET budgets                                  p50      3.7  p95      6.3  fail 0
+GET advisor context                          p50      9.9  p95     14.9  fail 0
+POST loan calculate (maths only)             p50      1.7  p95      2.7  fail 0
+POST loan predict (XGBoost + save)           p50     29.2  p95     46.5  fail 0
+GET goals list                               p50        7  p95     10.3  fail 0
+POST goals simulate (gold cached)            p50        7  p95      9.5  fail 0
+POST insurance predict (+ SHAP + save)       p50     12.4  p95     15.2  fail 0
+GET insights (recurring + forecast, 500 rows) p50      6.2  p95      9.5  fail 0
+GET health index                             p50      4.7  p95      5.8  fail 0
+POST simulate a car loan                     p50      7.1  p95      8.9  fail 0
+POST debt payoff plan                        p50      1.9  p95      2.3  fail 0
+POST protection check                        p50        6  p95      8.9  fail 0
+POST chat (offline fallback)                 p50     30.3  p95     55.3  fail 0
+POST chat (Gemini, live)                     p50    26442  p95  27139.9  fail 0
+
+-- B. ML service --
+Categoriser, 1 description                   p50      4.9  p95      6.9  fail 0
+Categoriser, 100 descriptions                p50     13.5  p95     16.8  fail 0
+Categoriser, 1,000 descriptions              p50       90  p95    149.3  fail 0
+Categoriser, 5,000 descriptions              p50    448.5  p95    471.3  fail 0
+XGBoost loan default                         p50     14.2  p95     16.4  fail 0
+Logistic Regression insurance + SHAP         p50        7  p95       11  fail 0
+ARIMA gold forecast, 60 months               p50     19.9  p95     27.5  fail 0
+
+-- C. Upload --
+Upload    50 rows: p50 89.3 ms (ml_model)
+Upload   500 rows: p50 588.3 ms (ml_model)
+Upload  2000 rows: p50 2358.5 ms (ml_model)
+Upload  5000 rows: p50 5804 ms (ml_model)
+
+-- D. Load --
+Reads        1 users:   137.9 req/s  p50 6.6  p95 14.5  p99 16.7  fail 0
+Reads       10 users:   407.7 req/s  p50 21.8  p95 50.1  p99 63.6  fail 0
+Reads       25 users:     424 req/s  p50 52.5  p95 129.7  p99 152.7  fail 0
+Reads       50 users:   439.8 req/s  p50 100  p95 255.2  p99 288.4  fail 0
+Reads      100 users:   453.7 req/s  p50 197.2  p95 508.2  p99 552.2  fail 0
+ML           1 users:    47.9 req/s  p50 21  p95 31  p99 34.2  fail 0
+ML          10 users:   104.2 req/s  p50 91.2  p95 156.3  p99 175.9  fail 0
+ML          25 users:   106.7 req/s  p50 225.9  p95 379.6  p99 424  fail 0
+ML          50 users:   110.7 req/s  p50 365  p95 697  p99 767.9  fail 0
+
+Written to evaluation/results/performance_results.md
+Cleaned up 17 test users.

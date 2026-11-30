@@ -1,0 +1,5 @@
+login mobile {"performance":77,"accessibility":100,"best_practices":100,"lcp_ms":4306.758749999999,"fcp_ms":3614.965625,"si_ms":3614.965625,"tbt_ms":18,"cls":0.009183201285770017,"failed_a11y":[],"failed_bp":[]}
+login desktop {"performance":99,"accessibility":100,"best_practices":100,"lcp_ms":857.557,"fcp_ms":711.7975,"si_ms":733.5349111531718,"tbt_ms":0,"cls":0.002645912055164281,"failed_a11y":[],"failed_bp":[]}
+home mobile {"performance":69,"tbt_ms":592.9629999999997,"cls":0.09539915540714629,"accessibility":100,"best_practices":100,"failed_a11y":[],"failed_bp":[]}
+home desktop {"performance":50,"tbt_ms":881.5110000000001,"cls":0.0014028010256209283,"accessibility":100,"best_practices":100,"failed_a11y":[],"failed_bp":[]}
+Written to C:\Users\zeeq1\Downloads\Downloads\For New Lappy\uni stuff 2\Part 5\CSP600\My Final Year Project\Finsight AI Builds\evaluation\results\lighthouse_final.json

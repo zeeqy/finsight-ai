@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-30T03:16:14.293Z",
+  "summary": {
+    "pdfs": 11,
+    "read": 4,
+    "locked": 7,
+    "rows_found": 242,
+    "rows_not_matching": 0,
+    "closing_checked": 3,
+    "closing_matched": 3,
+    "bank_totals_checked": 4,
+    "bank_totals_matched": 4
+  },
+  "statements": [
+    {
+      "bank": "AEON Bank",
+      "months": "2026-09 to 2026-09",
+      "rows_found": 12,
+      "rows_checked": 12,
+      "rows_not_matching": 0,
+      "closing_matches": true,
+      "bank_total_out_matches": true,
+      "bank_total_in_matches": true,
+      "card_holds_left_out": 0,
+      "rows_imported": 12,
+      "read_ms": 1987
+    },
+    {
+      "bank": "AEON Bank",
+      "months": "2026-10 to 2026-10",
+      "rows_found": 13,
+      "rows_checked": 13,
+      "rows_not_matching": 0,
+      "closing_matches": true,
+      "bank_total_out_matches": true,
+      "bank_total_in_matches": true,
+      "card_holds_left_out": 0,
+      "rows_imported": 13,
+      "read_ms": 53
+    },
+    {
+      "bank": "statement bank islam",
+      "status": "PDF_PASSWORD_REQUIRED"
+    },
+    {
+      "bank": "Bank Islam",
+      "months": "2026-07 to 2026-07",
+      "rows_found": 75,
+      "rows_checked": 75,
+      "rows_not_matching": 0,
+      "closing_matches": null,
+      "bank_total_out_matches": true,
+      "bank_total_in_matches": true,
+      "card_holds_left_out": 0,
+      "rows_imported": 75,
+      "read_ms": 223
+    },
+    {
+      "bank": "statement bank islam",
+      "status": "PDF_PASSWORD_REQUIRED"
+    },
+    {
+      "bank": "statement bank islam",
+      "status": "PDF_PASSWORD_REQUIRED"
+    },
+    {
+      "bank": "statement cimb",
+      "status": "PDF_PASSWORD_REQUIRED"
+    },
+    {
+      "bank": "statement cimb",
+      "status": "PDF_PASSWORD_REQUIRED"
+    },
+    {
+      "bank": "statement cimb",
+      "status": "PDF_PASSWORD_REQUIRED"
+    },
+    {
+      "bank": "statement cimb",
+      "status": "PDF_PASSWORD_REQUIRED"
+    },
+    {
+      "bank": "Maybank",
+      "months": "2026-06 to 2026-06",
+      "rows_found": 142,
+      "rows_checked": 142,
+      "rows_not_matching": 0,
+      "closing_matches": true,
+      "bank_total_out_matches": true,
+      "bank_total_in_matches": true,
+      "card_holds_left_out": 9,
+      "rows_imported": 124,
+      "read_ms": 208
+    }
+  ]
+}

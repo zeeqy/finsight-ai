@@ -1,0 +1,151 @@
+  ok  TC01      Register a new user
+  ok  AUTH-01   Password is stored hashed
+  ok  AUTH-02   Duplicate email rejected
+  ok  AUTH-03   Missing fields rejected
+  ok  AUTH-04   Invalid email format rejected
+  ok  AUTH-05   Very short password rejected
+  ok  TC02      Login with wrong password
+  ok  AUTH-06   Login with correct password
+  ok  AUTH-07   SQL injection in login
+  ok  AUTH-08   Protected route with no token
+  ok  AUTH-09   Tampered token
+  ok  AUTH-10   Expired token
+  ok  AUTH-11   Data isolation between users
+  ok  GEN-01    Unknown API route
+  ok  GEN-02    Health endpoint
+  ok  GEN-03    MySQL down
+  ok  TC03      Upload a valid Bank Islam CSV
+  ok  M1-01     Categories on known merchants
+  ok  M1-02     KPIs from hand calculation
+  ok  TC04      Upload a .jpg
+  ok  M1-03     Empty and non-bank CSVs
+  ok  M1-04     File over 10 MB
+  ok  M1-05     Date and amount formats
+  ok  M1-06     Separate Debit and Credit columns
+  ok  M1-07     Debit/Credit columns filled with 0.00
+  ok  M1-08     Debit whose description says "credit"
+  ok  M1-09     Same statement uploaded twice
+  ok  M1-22     Identical purchases in one statement
+  ok  M1-23     Overlapping statements
+  ok  M1-24     Signed money-in that mentions credit
+  ok  M1-10     Anomaly flagged
+  ok  M1-11     Materiality floor
+  ok  M1-12     Fewer than 5 peers
+  ok  M1-13     Recategorise a transaction
+  ok  M1-14     Delete one, delete selected
+  ok  M1-15     Clear a month, clear all
+  ok  M1-16     Script and SQL text in a description
+  ok  M1-17     ML service down during upload
+  ok  M1-25     XLSX statement with a preamble
+  ok  M1-26     Add a transaction by hand
+  ok  M1-27     Recurring payments and forecast
+  ok  M1-28     Locked PDF e-statement
+  ok  M1-29     Broken or scanned PDF
+  ok  M1-30     Same month as CSV and PDF
+  ok  M1-18     Create and update a budget
+  ok  M1-19     Custom category budget
+  ok  M1-20     Invalid budget
+  ok  M1-21     Delete a budget
+  ok  ADV-01    Advisor context matches the DB
+  ok  ADV-02    Goals and checks reach the context
+  ok  ADV-03    Empty message
+  ok  ADV-04    Offline fallback
+  ok  ADV-05    History saved and cleared
+  ok  ADV-06    AI key settings locked
+  ok  TC05      DSR with no new loan
+  ok  TC05b     Car loan, effective rate
+  ok  TC05b-F   Car loan quoted flat (before 1 Jun 2026)
+  ok  TC05c     House reducing-balance loan
+  ok  M3-01     Personal loan quoted flat
+  ok  M3-02     Repayment schedule adds up
+  ok  M3-03     Full assessment saved
+  ok  M3-04     Out-of-range loan is reference only
+  ok  TC11      Car loan pushes DSR above 70%
+  ok  M3-05     Delete from history
+  ok  M3-06     ML service down
+  ok  M3-07     Tenure above the maximum
+  ok  M3-08     Unknown loan type
+  ok  M3-09     Down payment above the price
+  ok  M3-10     Zero income
+  ok  M3-11     Negative interest rate
+  ok  M3-12     Zero tenure
+  ok  M3-13     Zero personal loan amount
+  ok  M3-14     Negative commitments
+  ok  M3-15     House loan entered as flat rate
+  ok  TC08      Haji goal, piggybank
+  ok  TC09      Kahwin beyond the surplus
+  ok  M4-01     Feasibility boundaries
+  ok  M4-17     Goals share the surplus
+  ok  M4-18     Commitments lower the surplus
+  ok  M4-02     Growth formula
+  ok  M4-03     Surplus uses real spending
+  ok  M4-04     Haji cost by income group
+  ok  M4-05     Invalid income group
+  ok  M4-06     Contribution updates progress
+  ok  M4-07     Edit a goal
+  ok  M4-08     Pause, resume, delete
+  ok  M4-09     Date in the past
+  ok  M4-10     Unknown goal type
+  ok  M4-11     Zero target
+  ok  M4-12     Zero contribution
+  ok  M4-13     Compare savings options
+  ok  M4-14     Gold with the ML service down
+  ok  TC10      House loan check
+  ok  M4-15     Car loan check uses an effective rate
+  ok  M4-16     Loan check on a non-loan goal
+  ok  TC06      High-risk profile
+  ok  TC07      Low-risk profile
+  ok  M5-01     SHAP values add up
+  ok  M5-02     What-if scenarios
+  ok  M5-03     BMI and Asian categories
+  ok  M5-04     Saved with SHAP values
+  ok  M5-05     Delete from history
+  ok  M5-06     Age below the range
+  ok  M5-07     Age above the range
+  ok  M5-08     Impossible height
+  ok  M5-09     Impossible weight
+  ok  M5-10     Missing age
+  ok  M5-11     ML service down
+  ok  HC-01     Health index from statements
+  ok  HC-02     Emergency savings and household saved
+  ok  HC-03     Simulate a car loan
+  ok  HC-04     A decision that leaves the user short
+  ok  HC-05     Invalid decisions
+  ok  HC-10     Income drop (resilience)
+  ok  HC-06     Zakat
+  ok  HC-07     Debt payoff plan
+  ok  HC-08     Loan check includes affordability
+  ok  HC-09     Protection check
+  ok  SEC-01    Login limit
+  ok  SEC-02    Download my data
+  ok  SEC-03    Delete my account
+  ok  SEC-04    Edit my profile
+  ok  SEC-05    Change my password
+  ok  M1-31     Month in review
+  ok  M1-32     Dates without a time-zone shift
+  ok  M1-33     Remove one uploaded file
+  ok  M1-34     Uploads listed by month
+  ok  M4-19     Savings found in statements
+  ok  M4-20     House and car purchase costs
+  ok  M4-21     Travel goal in a foreign currency
+  ok  M4-22     State and zakat office
+  ok  M5-12     Add quotes
+  ok  M5-13     Compare quotes
+  ok  M5-14     Quote limit and removal
+  ok  SEC-06    Sign-up rules
+  ok  SEC-07    Production settings
+  ok  SEC-08    Sign-up limit per visitor
+  ok  SEC-09    Advisor daily limit
+  ok  SEC-13    Site-wide advisor limit
+  ok  SEC-10    Sign-ins end after a password change or account deletion
+  ok  SEC-11    Password rule
+  ok  SEC-12    Per-user limits on heavy requests
+  ok  HC-11     Emergency savings over time
+  ok  ML-01     All models loaded
+  ok  ML-02     Rejects invalid input
+  ok  ML-03     Gold forecast shape
+  ok  ML-04     Batch categorisation
+
+Cleaned up 65 test users.
+
+147/147 passed, 0 failed, 0 blocked

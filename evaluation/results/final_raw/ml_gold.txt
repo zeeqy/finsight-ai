@@ -1,0 +1,93 @@
+321 months, 2000-01 to 2026-09
+Latest: RM 565.05/g  |  CAGR since 2000-01: 11.03%
+AIC ranking: [((2, 1, 0), -1004.0), ((0, 1, 2), -1003.6), ((0, 1, 0), -1002.4), ((0, 1, 1), -1002.4), ((1, 1, 1), -1002.0)]
+Selected ARIMA(2, 1, 0) with drift
+{
+  "h1": {
+    "forecasts": 59,
+    "arima": {
+      "mae": 10.79,
+      "rmse": 15.58,
+      "mape": 2.59
+    },
+    "drift": {
+      "mae": 10.89,
+      "rmse": 15.8,
+      "mape": 2.61
+    },
+    "naive": {
+      "mae": 11.27,
+      "rmse": 16.52,
+      "mape": 2.74
+    },
+    "arima_80pct_interval_coverage": 0.763
+  },
+  "h3": {
+    "forecasts": 57,
+    "arima": {
+      "mae": 23.0,
+      "rmse": 32.9,
+      "mape": 5.35
+    },
+    "drift": {
+      "mae": 22.96,
+      "rmse": 32.61,
+      "mape": 5.36
+    },
+    "naive": {
+      "mae": 25.66,
+      "rmse": 35.53,
+      "mape": 6.11
+    },
+    "arima_80pct_interval_coverage": 0.737
+  },
+  "h6": {
+    "forecasts": 54,
+    "arima": {
+      "mae": 35.69,
+      "rmse": 49.8,
+      "mape": 8.08
+    },
+    "drift": {
+      "mae": 35.51,
+      "rmse": 49.85,
+      "mape": 8.05
+    },
+    "naive": {
+      "mae": 44.75,
+      "rmse": 58.3,
+      "mape": 10.41
+    },
+    "arima_80pct_interval_coverage": 0.611
+  },
+  "h12": {
+    "forecasts": 48,
+    "arima": {
+      "mae": 53.28,
+      "rmse": 70.93,
+      "mape": 11.57
+    },
+    "drift": {
+      "mae": 53.05,
+      "rmse": 70.44,
+      "mape": 11.54
+    },
+    "naive": {
+      "mae": 81.75,
+      "rmse": 98.67,
+      "mape": 18.38
+    },
+    "arima_80pct_interval_coverage": 0.646
+  }
+}
+==============================================================================
+                 coef    std err          z      P>|z|      [0.025      0.975]
+------------------------------------------------------------------------------
+x1             0.0087      0.002      4.390      0.000       0.005       0.013
+ar.L1          0.1128      0.050      2.245      0.025       0.014       0.211
+ar.L2         -0.1040      0.051     -2.049      0.040      -0.203      -0.005
+sigma2         0.0012   8.71e-05     13.603      0.000       0.001       0.001
+==============================================================================
+Implied long-run growth (drift): 11.02% per year
+Saved plots -> C:\Users\zeeq1\Downloads\Downloads\For New Lappy\uni stuff 2\Part 5\CSP600\My Final Year Project\Finsight AI Builds\ml-service\notebooks\outputs\gold_arima_evaluation.png
+Saved model -> C:\Users\zeeq1\AppData\Local\Temp\claude\97ed0a579a603786\ac18ef84-0e47-418d-a30f-d41c2006a840\scratchpad\models_final\gold\gold_arima.pkl

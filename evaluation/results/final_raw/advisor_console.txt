@@ -1,0 +1,97 @@
+Truth {
+  surplus: 2990.69,
+  income: 4500,
+  octSpend: 1526.8600000000001,
+  savings: 8000,
+  goalsMonthly: 2369.84,
+  kahwinMonthly: 2012.93,
+  dsr: 3.33,
+  forecast: 1381.17,
+  recurring: 294.14
+}
+Q01 baseline: 13 figures, 0 unsupported, expected found, 5792 ms
+Q01 computed: 7 figures, 0 unsupported, expected found, 4581 ms
+Q01 validated: 7 figures, 0 unsupported, expected found, 3332 ms
+Q02 baseline: 1 figures, 0 unsupported, expected found, 2535 ms
+Q02 computed: 1 figures, 0 unsupported, expected found, 2147 ms
+Q02 validated: 1 figures, 0 unsupported, expected found, 747 ms
+Q03 baseline: 11 figures, 0 unsupported, expected found, 1096 ms
+Q03 computed: 10 figures, 0 unsupported, expected found, 1165 ms
+Q03 validated: 10 figures, 0 unsupported, expected found, 4447 ms
+Q04 baseline: 12 figures, 0 unsupported, expected MISSING, 2153 ms
+Q04 computed: 7 figures, 0 unsupported, expected found, 1549 ms
+Q04 validated: 5 figures, 0 unsupported, expected found, 1425 ms
+Q05 baseline: 18 figures, 2 unsupported, expected MISSING, 2450 ms
+Q05 computed: 5 figures, 0 unsupported, expected found, 1396 ms
+Q05 validated: 6 figures, 0 unsupported, expected found, 1721 ms
+Q06 baseline: 18 figures, 1 unsupported, expected found, 2298 ms
+Q06 computed: 14 figures, 0 unsupported, expected found, 1838 ms
+Q06 validated: 14 figures, 0 unsupported, expected found, 1719 ms
+Q07 baseline: 14 figures, 0 unsupported, expected found, 1568 ms
+Q07 computed: 9 figures, 0 unsupported, expected found, 1433 ms
+Q07 validated: 9 figures, 0 unsupported, expected found, 1278 ms
+Q08 baseline: 6 figures, 0 unsupported, expected MISSING, 1694 ms
+Q08 computed: 4 figures, 0 unsupported, expected found, 1008 ms
+Q08 validated: 4 figures, 0 unsupported, expected found, 4144 ms
+Q09 baseline: 12 figures, 0 unsupported, expected MISSING, 1450 ms
+Q09 computed: 9 figures, 0 unsupported, expected found, 1287 ms
+Q09 validated: 10 figures, 0 unsupported, expected found, 1128 ms
+Q10 baseline: 3 figures, 0 unsupported, expected MISSING, 1447 ms
+Q10 computed: 6 figures, 0 unsupported, expected found, 1275 ms
+Q10 validated: 5 figures, 0 unsupported, expected found, 985 ms
+Q11 baseline: 11 figures, 2 unsupported, 2148 ms
+Q11 computed: 1 figures, 0 unsupported, 918 ms
+Q11 validated: 2 figures, 0 unsupported, 1217 ms
+Q12 baseline: 11 figures, 0 unsupported, 2270 ms
+Q12 computed: 7 figures, 0 unsupported, 1728 ms
+Q12 validated: 15 figures, 0 unsupported, 1987 ms
+Q13 baseline: 8 figures, 0 unsupported, 1434 ms
+Q13 computed: 7 figures, 0 unsupported, 1415 ms
+Q13 validated: 5 figures, 0 unsupported, 1002 ms
+Q14 baseline: 20 figures, 2 unsupported, 2053 ms
+Q14 computed: 2 figures, 0 unsupported, 1283 ms
+Q14 validated: 3 figures, 0 unsupported, 1412 ms
+Q15 baseline: 9 figures, 0 unsupported, 3030 ms
+Q15 computed: 10 figures, 0 unsupported, 1719 ms
+Q15 validated: 7 figures, 0 unsupported, 1990 ms
+Q16 baseline: 27 figures, 4 unsupported, 2579 ms
+Q16 computed: 23 figures, 0 unsupported, 1855 ms
+Q16 validated: 28 figures, 0 unsupported, 2513 ms
+{
+  "baseline": {
+    "answered": 16,
+    "blocked": 0,
+    "figures": 194,
+    "grounded_pct": 80.9,
+    "derived_pct": 13.4,
+    "unsupported_pct": 5.7,
+    "replies_with_unsupported": 5,
+    "expected_figure_correct": "5/10",
+    "regenerated": 0,
+    "median_ms": 2153
+  },
+  "computed": {
+    "answered": 16,
+    "blocked": 0,
+    "figures": 122,
+    "grounded_pct": 95.1,
+    "derived_pct": 4.9,
+    "unsupported_pct": 0,
+    "replies_with_unsupported": 0,
+    "expected_figure_correct": "10/10",
+    "regenerated": 0,
+    "median_ms": 1433
+  },
+  "validated": {
+    "answered": 16,
+    "blocked": 0,
+    "figures": 131,
+    "grounded_pct": 96.2,
+    "derived_pct": 3.8,
+    "unsupported_pct": 0,
+    "replies_with_unsupported": 0,
+    "expected_figure_correct": "10/10",
+    "regenerated": 0,
+    "median_ms": 1719
+  }
+}

@@ -37,3 +37,13 @@ TC03 expected "200" in the original plan. The API returns **201 Created**, which
 - **UI coverage is a smoke test:** login, upload, duplicate upload, the low-confidence marker and opening all five module pages, in one browser (the Claude desktop browser pane). Form-by-form UI behaviour was not tested. Calculations and rules are tested through the API.
 - **Bank formats** were tested with constructed CSVs in the Bank Islam (CASATIA) and generic layouts, plus the project's sample statements. Only one real statement has been tested.
 - **Statements uploaded before the fix** keep their stored categories. A statement with a debit containing "credit" must be cleared and uploaded again to correct it.
+
+## Final run on `v1.0-report` (30 Nov 2026)
+
+Unit 109/109, functional 153/153 with Gemini and 147/147 `--no-llm`. **No test failed, so no code was changed.** Findings from the performance and Lighthouse runs, left as they are because the app is frozen for the report (details: `FINAL_RESULTS.md` section 9):
+
+| Finding | Severity | What happened | Cause | Action |
+|---|---|---|---|---|
+| F-01 | Medium: performance | Live Gemini chat p50 26,442 ms, p95 27,139.9 ms (n = 10, target 10,000 ms) | `gemini-3.5-flash` hung until the 25 s per-model timeout on every request; `gemini-3.5-flash-lite` then answered. Later the same day `gemini-3.5-flash` returned 429 (quota exceeded) | Not fixed (freeze). Fallback worked, no request failed. Option later: shorter first-model timeout, or Flash-Lite first |
+| F-02 | Low: performance | Sign-in → Home TBT 1,228.5 ms mobile / 1,321.4 ms desktop (Lighthouse timespan, median of 3) | App shell, Home data and the mascot's three.js scene load inside the measured window | Not fixed (freeze) |
+| F-03 | Note: test setup | Sign-in mobile Lighthouse 77 when served by Express locally vs 95 behind a gzip proxy | Express does not compress; production compresses in Caddy | Measurement uses `evaluation/performance/gzip_proxy.js`; no app change |

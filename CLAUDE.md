@@ -586,7 +586,17 @@ cd ml-service && .venv\Scripts\python -m uvicorn main:app --reload --port 8000
 - **XGBoost pipeline (Oct 28):** `ml-service/notebooks/train_loan_xgb.py` (VS Code `# %%` cells, ~2 min) → `models/loan_xgb.pkl` + `loan_xgb_metrics.json` + `notebooks/outputs/loan_xgb_evaluation.png`. Features in `ml-service/features/loan_features.py`, shared by training and `/predict/loan`. Deployed model is unweighted (calibrated probabilities). Express uses the model's `risk_level` unless `out_of_range` is non-empty, then the verdict is DSR-only. Falls back to the rule-based score when the service/model is missing. Full results under Module 3 → ML part.
 - Verdict: worse of DSR band and risk level; DSR > 70% (`bankDsrLimit`) forces "Not Recommended" with a warning (TC11).
 
-## Current Status (Week 18 of 28)
+## Current Status (Nov 30: frozen for the report)
+
+**App frozen at tag `v1.0-report` (commit c74342b, Nov 30).** No feature changes; only fix a bug if a test fails, and log it in `evaluation/results/defect_log.md`. Final Chapter 4 numbers: **`evaluation/results/FINAL_RESULTS.md`** (files from the final run end in `_final`; console logs in `evaluation/results/final_raw/`).
+- Unit 109/109; functional 153/153 with Gemini, 147/147 `--no-llm`; TC01–TC11 all pass.
+- Performance: 25 of 26 single-request targets met, both load targets met. **Not met:** live Gemini chat p95 27.1 s (gemini-3.5-flash hung to the 25 s timeout, then Flash-Lite answered; later 429 quota), defect log F-01.
+- Lighthouse 12.8.2 behind a gzip proxy (`evaluation/performance/gzip_proxy.js`; Caddy compresses in production): sign-in mobile 95 (LCP 2.52 s, 23 ms over), desktop 100; sign-in → Home timespan 52 mobile / 46 desktop (TBT 1.23 s / 1.32 s, F-02). Accessibility and Best Practices 100 everywhere. Script: `evaluation/performance/lighthouse_final.mjs`.
+- ML: all four models re-fitted on the same data and seed into a scratch folder; every metrics file identical to the deployed one. Gold data frozen at 2026-09, BNM auto-refit off (`GOLD_AUTO_UPDATE=off`, launch config `ml-service-frozen`).
+- Advisor: expected figure 5/10 baseline vs 10/10 grounded; unsupported-figure replies 5/16 vs 0/16. Behaviour identical to before. PDF: 4 unlocked real PDFs, 242/242 rows reconcile (`evaluation/pdf/run.js`); 7 locked ones not re-checked (need passwords).
+- **Not pushed:** the GitHub repo `zeeqy/finsight-ai` is PUBLIC, but this file says it must be private (merchant names from Zeeq's own statement in `utils/categorizer.js`). Zeeq to decide (make it private, then push main + tag).
+
+### Earlier status (Week 18 of 28)
 
 **Done:** Ch1–3 drafts (need Module 4 + Express/hybrid updates) · auth · 6-table schema · Module 1 backend + dashboard (periods, budgets, recategorise, bulk delete) · Module 2 advisor with Gemini/OpenAI + history.
 
