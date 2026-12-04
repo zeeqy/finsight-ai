@@ -4,7 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install -r requirements.txt
-COPY main.py ./
+COPY main.py gold_update.py ./
 COPY features ./features
 # The trained models (about 4 MB). Training data is not needed to serve predictions.
 COPY models ./models

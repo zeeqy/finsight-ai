@@ -47,3 +47,12 @@ Unit 109/109, functional 153/153 with Gemini and 147/147 `--no-llm`. **No test f
 | F-01 | Medium: performance | Live Gemini chat p50 26,442 ms, p95 27,139.9 ms (n = 10, target 10,000 ms) | `gemini-3.5-flash` hung until the 25 s per-model timeout on every request; `gemini-3.5-flash-lite` then answered. Later the same day `gemini-3.5-flash` returned 429 (quota exceeded) | Not fixed (freeze). Fallback worked, no request failed. Option later: shorter first-model timeout, or Flash-Lite first |
 | F-02 | Low: performance | Sign-in → Home TBT 1,228.5 ms mobile / 1,321.4 ms desktop (Lighthouse timespan, median of 3) | App shell, Home data and the mascot's three.js scene load inside the measured window | Not fixed (freeze) |
 | F-03 | Note: test setup | Sign-in mobile Lighthouse 77 when served by Express locally vs 95 behind a gzip proxy | Express does not compress; production compresses in Caddy | Measurement uses `evaluation/performance/gzip_proxy.js`; no app change |
+
+## Deploy build check (4 Dec 2026)
+
+First local `docker compose build` and `up` of the production stack (MySQL 8.4, ML, app, Caddy with HTTPS on `localhost`).
+
+| Finding | Severity | What happened | Cause | Action |
+|---|---|---|---|---|
+| F-04 | High: deployment | ML container restarted in a loop (`ModuleNotFoundError: No module named 'gold_update'`); API reported `ml_service: offline` | `gold_update.py` (added 24 Nov) was never copied in `ml-service/Dockerfile` | Fixed: `COPY main.py gold_update.py ./`. Rebuilt: ML healthy, API `mysql` + `online`; sign-up, car loan (RM 846.72/month, matches TC05b), insurance (Low) and account deletion checked through Caddy; HSTS and CSP headers present. Does not affect the report (local runs never used Docker) |
+| F-05 | Low: deployment | `[ML] gold auto-update skipped: HTTP Error 403` from the BNM API inside the container | BNM refused the container's request (not yet investigated) | Not fixed. Fails safely: the trained gold model is used unchanged |
