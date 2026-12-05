@@ -77,9 +77,9 @@ The browser only talks to Express. The ML service is stateless and internal, so 
 
 | Area | How | Result |
 |------|-----|--------|
-| Functional | 144 automated test cases against the real API | 144/144 pass |
-| Unit | `node --test` on the services | 106/106 pass |
-| Performance | API latency, upload size, 25 concurrent users, Lighthouse | Read endpoints p95 ≤ 14 ms, 0 failures under load, Lighthouse desktop 100 / mobile 95 |
+| Functional | 153 automated test cases against the real API (with live Gemini) | 153/153 pass |
+| Unit | `node --test` on the services | 109/109 pass |
+| Performance | API latency, upload size, up to 100 concurrent users, Lighthouse | Read endpoints p95 ≤ 15 ms, 5,000-row upload in 5.8 s, 0 failures at 100 users, sign-in page Lighthouse desktop 100 / mobile 95 |
 | ML | Merchant-grouped CV, held-out test sets, rolling backtests, baselines for every model | See the Modules table |
 | Advisor | 16 questions × 3 prompt set-ups with real Gemini | Expected figure present 10/10 vs 5/10 baseline |
 
@@ -89,6 +89,7 @@ Full write-ups are in [`evaluation/results/`](evaluation/results/).
 
 - Loan and insurance models are trained on US data (Lending Club, Medical Cost Personal), so they rank risk; they do not quote ringgit prices. Long car and house loans fall outside the loan data, so their score is shown as reference only.
 - The categoriser's training text is generated from a hand-built Malaysian merchant list, because no labelled Malaysian bank dataset is public.
+- Live Gemini replies took about 26 s (p50) in the final run, above the 10 s target; the offline fallback answers in about 30 ms. The signed-in Home page with the 3D mascot scores lower on Lighthouse than the sign-in page.
 - Estimates only, not financial advice.
 
 ---
